@@ -46,6 +46,7 @@ public sealed partial class MainWindow : Window
         var windowId = Win32Interop.GetWindowIdFromWindow(hWnd);
         var appWindow = AppWindow.GetFromWindowId(windowId);
         appWindow.Title = "Orion Store";
+        appWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Tall;
         appWindow.Resize(new SizeInt32(1280, 800));
 
         if (appWindow.Presenter is OverlappedPresenter presenter)

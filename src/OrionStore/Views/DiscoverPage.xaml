@@ -6,30 +6,34 @@
     xmlns:models="using:OrionStore.Models"
     Background="Transparent">
 
-    <ScrollViewer Padding="24,20" VerticalScrollBarVisibility="Auto">
-        <StackPanel Spacing="20">
+    <ScrollViewer Padding="24,16" VerticalScrollBarVisibility="Auto">
+        <StackPanel Spacing="16">
 
-            <!-- System State Banners: Offline, Rate Limit, Maintenance, Error -->
+            <!-- System State Banners (Collapsed when inactive so zero gap above visible banner) -->
             <InfoBar Severity="Warning"
                      IsOpen="{x:Bind ViewModel.IsOffline, Mode=OneWay}"
+                     Visibility="{x:Bind ViewModel.IsOffline, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}"
                      IsClosable="False"
                      Title="Offline Mode"
                      Message="Showing last cached catalog. Network mirrors could not be reached." />
 
             <InfoBar Severity="Warning"
                      IsOpen="{x:Bind ViewModel.IsRateLimited, Mode=OneWay}"
+                     Visibility="{x:Bind ViewModel.IsRateLimited, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}"
                      IsClosable="False"
                      Title="GitHub Rate Limit Reached"
                      Message="Add a GitHub Personal Access Token in Settings to increase the API limit to 5,000 requests/hour." />
 
             <InfoBar Severity="Informational"
                      IsOpen="{x:Bind ViewModel.IsMaintenanceMode, Mode=OneWay}"
+                     Visibility="{x:Bind ViewModel.IsMaintenanceMode, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}"
                      IsClosable="False"
                      Title="Catalog Maintenance"
                      Message="{x:Bind ViewModel.Config.MaintenanceMessage, Mode=OneWay}" />
 
             <InfoBar Severity="Error"
                      IsOpen="{x:Bind ViewModel.HasError, Mode=OneWay}"
+                     Visibility="{x:Bind ViewModel.HasError, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}"
                      IsClosable="False"
                      Title="Catalog Load Failed"
                      Message="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}">
@@ -38,14 +42,24 @@
                 </InfoBar.ActionButton>
             </InfoBar>
 
-            <!-- Loading State -->
-            <StackPanel Spacing="8" HorizontalAlignment="Center" Margin="0,32,0,0"
-                        Visibility="{x:Bind ViewModel.IsLoading, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
-                <ProgressRing IsActive="{x:Bind ViewModel.IsLoading, Mode=OneWay}" Width="36" Height="36" />
-                <TextBlock Text="Loading catalog from Orion-Data..." Style="{StaticResource OrionMonoMetaStyle}" />
+            <!-- Loading Skeletons -->
+            <StackPanel Spacing="16"
+                        Visibility="{x:Bind ViewModel.ShowSkeletons, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                <Border Style="{StaticResource OrionCardStyle}" Height="96">
+                    <StackPanel Spacing="8" VerticalAlignment="Center">
+                        <Border Width="140" Height="14" CornerRadius="4" Background="{ThemeResource OrionSubtleBrush}" HorizontalAlignment="Left" />
+                        <Border Width="320" Height="18" CornerRadius="4" Background="{ThemeResource OrionSubtleBrush}" HorizontalAlignment="Left" />
+                        <Border Width="220" Height="12" CornerRadius="4" Background="{ThemeResource OrionSubtleBrush}" HorizontalAlignment="Left" />
+                    </StackPanel>
+                </Border>
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                    <Border Style="{StaticResource OrionCardStyle}" Width="310" Height="88" />
+                    <Border Style="{StaticResource OrionCardStyle}" Width="310" Height="88" />
+                    <Border Style="{StaticResource OrionCardStyle}" Width="310" Height="88" />
+                </StackPanel>
             </StackPanel>
 
-            <!-- Featured App (1 app) -->
+            <!-- Featured App (PC) -->
             <Border Style="{StaticResource OrionCardStyle}"
                     Visibility="{x:Bind ViewModel.FeaturedApp, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16" VerticalAlignment="Center">
@@ -69,8 +83,9 @@
                 </Grid>
             </Border>
 
-            <!-- Recently Updated -->
-            <StackPanel Spacing="8">
+            <!-- Recently Updated (hidden when empty) -->
+            <StackPanel Spacing="8"
+                        Visibility="{x:Bind ViewModel.RecentlyUpdatedApps.Count, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
                 <TextBlock Text="Recently Updated" Style="{StaticResource OrionSectionTitleStyle}" />
                 <GridView ItemsSource="{x:Bind ViewModel.RecentlyUpdatedApps, Mode=OneWay}"
                           SelectionMode="None"
@@ -101,8 +116,9 @@
                 </GridView>
             </StackPanel>
 
-            <!-- Most Starred -->
-            <StackPanel Spacing="8">
+            <!-- Most Starred (hidden when empty) -->
+            <StackPanel Spacing="8"
+                        Visibility="{x:Bind ViewModel.MostStarredApps.Count, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
                 <TextBlock Text="Most Starred" Style="{StaticResource OrionSectionTitleStyle}" />
                 <GridView ItemsSource="{x:Bind ViewModel.MostStarredApps, Mode=OneWay}"
                           SelectionMode="None"
@@ -133,9 +149,10 @@
                 </GridView>
             </StackPanel>
 
-            <!-- Hidden Gems (includes Android/TV browse-only preview) -->
-            <StackPanel Spacing="8">
-                <TextBlock Text="Hidden Gems &amp; Cross-Device" Style="{StaticResource OrionSectionTitleStyle}" />
+            <!-- Hidden Gems (PC, hidden when empty) -->
+            <StackPanel Spacing="8"
+                        Visibility="{x:Bind ViewModel.HiddenGemsApps.Count, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                <TextBlock Text="Hidden Gems" Style="{StaticResource OrionSectionTitleStyle}" />
                 <GridView ItemsSource="{x:Bind ViewModel.HiddenGemsApps, Mode=OneWay}"
                           SelectionMode="None"
                           IsItemClickEnabled="True"
@@ -148,12 +165,16 @@
                                 <StackPanel Spacing="6">
                                     <Grid ColumnDefinitions="*,Auto">
                                         <TextBlock Text="{x:Bind Name}" FontSize="14" FontWeight="SemiBold" Foreground="{ThemeResource OrionTextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
-                                        <Border Grid.Column="1" Background="{ThemeResource OrionWarningSoftBrush}" BorderBrush="{ThemeResource OrionWarningBrush}" BorderThickness="1" CornerRadius="4" Padding="6,2">
-                                            <TextBlock Text="{x:Bind Platform}" FontFamily="{StaticResource OrionMonoFont}" FontSize="10" Foreground="{ThemeResource OrionWarningBrush}" />
+                                        <Border Grid.Column="1" Style="{StaticResource OrionTagStyle}">
+                                            <TextBlock Text="{x:Bind Platform}" Style="{StaticResource OrionMonoMetaStyle}" FontSize="10" />
                                         </Border>
                                     </Grid>
                                     <TextBlock Text="{x:Bind Author}" FontSize="12" Foreground="{ThemeResource OrionTextSecondaryBrush}" TextTrimming="CharacterEllipsis" />
-                                    <TextBlock Text="Browse only · Get on device" FontFamily="{StaticResource OrionMonoFont}" FontSize="11" Foreground="{ThemeResource OrionWarningBrush}" />
+                                    <StackPanel Orientation="Horizontal" Spacing="4">
+                                        <TextBlock Text="{x:Bind Version}" Style="{StaticResource OrionMonoMetaStyle}" />
+                                        <TextBlock Text="·" Style="{StaticResource OrionMonoMetaStyle}" />
+                                        <TextBlock Text="{x:Bind Size}" Style="{StaticResource OrionMonoMetaStyle}" />
+                                    </StackPanel>
                                 </StackPanel>
                             </Border>
                         </DataTemplate>

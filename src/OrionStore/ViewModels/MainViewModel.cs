@@ -82,11 +82,13 @@ public sealed partial class MainViewModel : ObservableObject
 
     public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
     public bool HasUpdates => UpdatesCount > 0;
+    public bool ShowSkeletons => IsLoading && AllApps.Count == 0;
     public bool HasNoResults => !IsLoading && string.IsNullOrEmpty(ErrorMessage) && FilteredApps.Count == 0;
 
     partial void OnUpdatesCountChanged(int value) => OnPropertyChanged(nameof(HasUpdates));
 
     partial void OnErrorMessageChanged(string? value) => OnPropertyChanged(nameof(HasError));
+    partial void OnIsLoadingChanged(bool value) => OnPropertyChanged(nameof(ShowSkeletons));
 
     private bool CanLoadCatalog() => !IsLoading;
 
@@ -134,11 +136,17 @@ public sealed partial class MainViewModel : ObservableObject
             if (AllApps.Count == 0)
             {
                 ErrorMessage = "Couldn't load the catalog. Check your connection.";
+                CatalogSource = "Offline";
             }
         }
         finally
         {
             IsLoading = false;
+            if (CatalogSource == "Loading...")
+            {
+                CatalogSource = AllApps.Count > 0 ? "Catalog" : "Offline";
+            }
+            OnPropertyChanged(nameof(ShowSkeletons));
             OnPropertyChanged(nameof(HasNoResults));
         }
     }
@@ -179,7 +187,7 @@ public sealed partial class MainViewModel : ObservableObject
     private void PopulateDiscoverCollections()
     {
         var pcApps = AllApps.Where(a => a.Platform == PlatformType.PC).ToList();
-        FeaturedApp = pcApps.FirstOrDefault() ?? AllApps.FirstOrDefault();
+        FeaturedApp = pcApps.FirstOrDefault();
 
         RecentlyUpdatedApps.Clear();
         foreach (var a in pcApps.Skip(1).Take(3)) RecentlyUpdatedApps.Add(a);
@@ -188,7 +196,7 @@ public sealed partial class MainViewModel : ObservableObject
         foreach (var a in pcApps.Skip(4).Take(3)) MostStarredApps.Add(a);
 
         HiddenGemsApps.Clear();
-        foreach (var a in AllApps.Where(a => a.Platform != PlatformType.PC).Take(3)) HiddenGemsApps.Add(a);
+        foreach (var a in pcApps.Skip(7).Take(3)) HiddenGemsApps.Add(a);
     }
 
     partial void OnSearchQueryChanged(string value) => ApplyBrowseFilters();
