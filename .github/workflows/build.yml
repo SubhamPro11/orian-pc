@@ -79,7 +79,7 @@ jobs:
           wix build installer/Package.wxs `
             -arch ${{ matrix.arch }} `
             -d AppVersion=${{ steps.ver.outputs.version }} `
-            -d PublishDir="publish\${{ matrix.arch }}" `
+            -d PublishDir="${{ github.workspace }}\publish\${{ matrix.arch }}" `
             -o "dist\OrionStore-${{ steps.ver.outputs.version }}-win-${{ matrix.arch }}.msi"
 
       - name: Upload artifacts (${{ matrix.arch }})

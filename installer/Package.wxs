@@ -9,7 +9,7 @@
 
     <MajorUpgrade DowngradeErrorMessage="A newer version of Orion Store is already installed." />
     <MediaTemplate EmbedCab="yes" />
-    <Icon Id="OrionStoreIcon.ico" SourceFile="..\src\OrionStore\Assets\AppIcon.ico" />
+    <Icon Id="OrionStoreIcon.ico" SourceFile="src\OrionStore\Assets\AppIcon.ico" />
     <Property Id="ARPPRODUCTICON" Value="OrionStoreIcon.ico" />
 
     <StandardDirectory Id="ProgramFiles6432Folder">
