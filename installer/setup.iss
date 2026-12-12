@@ -23,6 +23,8 @@ DisableProgramGroupPage=yes
 LicenseFile=..\LICENSE
 OutputDir={#OutputDir}
 OutputBaseFilename=OrionStore-{#AppVersion}-win-{#AppArch}-setup
+SetupIconFile=..\src\OrionStore\Assets\AppIcon.ico
+UninstallDisplayIcon={app}\OrionStore.exe
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
@@ -40,8 +42,8 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 Source: "{#PublishDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{autoprograms}\Orion Store"; Filename: "{app}\OrionStore.exe"
-Name: "{autodesktop}\Orion Store"; Filename: "{app}\OrionStore.exe"; Tasks: desktopicon
+Name: "{autoprograms}\Orion Store"; Filename: "{app}\OrionStore.exe"; IconFilename: "{app}\Assets\AppIcon.ico"
+Name: "{autodesktop}\Orion Store"; Filename: "{app}\OrionStore.exe"; IconFilename: "{app}\Assets\AppIcon.ico"; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\OrionStore.exe"; Description: "{cm:LaunchProgram,Orion Store}"; Flags: nowait postinstall skipifsilent

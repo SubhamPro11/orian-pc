@@ -27,11 +27,9 @@
                 Height="48"
                 Padding="16,0">
             <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
-                <!-- Left: Logo + Brand -->
+                <!-- Left: Official Orion Logo + Brand -->
                 <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                    <Border Width="20" Height="20" CornerRadius="4" Background="{ThemeResource OrionAccentBrush}">
-                        <TextBlock Text="O" FontSize="12" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                    </Border>
+                    <Image Source="ms-appx:///Assets/orion_logo_512.png" Width="22" Height="22" VerticalAlignment="Center" />
                     <TextBlock Text="Orion Store" FontSize="13" FontWeight="SemiBold" Foreground="{ThemeResource OrionTextPrimaryBrush}" VerticalAlignment="Center" />
                 </StackPanel>
 

@@ -49,6 +49,12 @@ public sealed partial class MainWindow : Window
         appWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Tall;
         appWindow.Resize(new SizeInt32(1280, 800));
 
+        var iconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico");
+        if (File.Exists(iconPath))
+        {
+            appWindow.SetIcon(iconPath);
+        }
+
         if (appWindow.Presenter is OverlappedPresenter presenter)
         {
             presenter.PreferredMinimumWidth = 900;
