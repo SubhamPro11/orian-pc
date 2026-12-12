@@ -55,9 +55,11 @@ public sealed class AppItem
                 ? SourceProvider.GitLab
                 : !string.IsNullOrWhiteSpace(CodebergRepo) || (RepoUrl?.Contains("codeberg.org", StringComparison.OrdinalIgnoreCase) ?? false)
                     ? SourceProvider.Codeberg
-                    : !string.IsNullOrWhiteSpace(DownloadUrl) && DownloadUrl != "#"
-                        ? SourceProvider.Direct
-                        : SourceProvider.Unknown;
+                    : !string.IsNullOrWhiteSpace(WinGetId) && (string.IsNullOrWhiteSpace(DownloadUrl) || DownloadUrl == "#")
+                        ? SourceProvider.WinGet
+                        : !string.IsNullOrWhiteSpace(DownloadUrl) && DownloadUrl != "#"
+                            ? SourceProvider.Direct
+                            : SourceProvider.Unknown;
 
     public bool IsPcApp => Platform == PlatformType.PC;
 

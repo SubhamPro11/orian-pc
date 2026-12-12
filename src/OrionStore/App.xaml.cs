@@ -57,6 +57,7 @@ public partial class App : Application
         services.AddSingleton<IDownloadService, DownloadService>();
         services.AddSingleton<IInstallerService, InstallerService>();
         services.AddSingleton<IInstalledAppsService, InstalledAppsService>();
+        services.AddSingleton<IWinGetService, WinGetService>();
         services.AddSingleton<MainViewModel>();
         return services.BuildServiceProvider();
     }

@@ -58,6 +58,7 @@ public sealed partial class InstalledAppInfo : ObservableObject
     public string? InstallLocation { get; init; }
     public string? PackageFullName { get; init; }
     public string? DisplayIconPath { get; init; }
+    public string? WinGetId { get; init; }
 
     [ObservableProperty] private bool? _isSelected = false;
 }

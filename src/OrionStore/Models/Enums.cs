@@ -30,6 +30,7 @@ public enum SourceProvider
     GitHub,
     GitLab,
     Codeberg,
+    WinGet,
     Direct,
     Unknown
 }

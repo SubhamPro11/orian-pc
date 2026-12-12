@@ -35,6 +35,12 @@ public sealed partial class UpdatesPage : Page
 
     private async Task RunUpdateAsync(UpdateItem upd)
     {
+        if (upd.CatalogApp.SourceProvider == SourceProvider.WinGet && !string.IsNullOrWhiteSpace(upd.CatalogApp.WinGetId))
+        {
+            await ViewModel.StartWinGetUpgradeAsync(upd, ConfirmDialogAsync);
+            return;
+        }
+
         var variant = upd.CatalogApp.Variants.FirstOrDefault() ?? new AppVariant
         {
             Arch = "x64",

@@ -15,6 +15,13 @@
                  Title="Offline Mode"
                  Message="Update checks require a live catalog connection." />
 
+        <InfoBar Severity="Informational"
+                 IsOpen="{x:Bind ViewModel.HasWinGetWarning, Mode=OneWay}"
+                 Visibility="{x:Bind ViewModel.HasWinGetWarning, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}"
+                 IsClosable="True"
+                 Title="WinGet Status"
+                 Message="{x:Bind ViewModel.WinGetStatusMessage, Mode=OneWay}" />
+
         <Grid Grid.Row="1" ColumnDefinitions="*,Auto" VerticalAlignment="Center">
             <StackPanel Spacing="4">
                 <TextBlock Text="Updates" Style="{StaticResource OrionPageTitleStyle}" />

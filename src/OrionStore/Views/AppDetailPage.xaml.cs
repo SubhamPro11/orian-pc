@@ -39,6 +39,12 @@ public sealed partial class AppDetailPage : Page
     {
         if (!CurrentApp.IsPcApp) return;
 
+        if (CurrentApp.SourceProvider == SourceProvider.WinGet && !string.IsNullOrWhiteSpace(CurrentApp.WinGetId))
+        {
+            await MainVm.StartWinGetInstallAsync(CurrentApp, ConfirmDialogAsync);
+            return;
+        }
+
         var variant = CurrentApp.Variants.FirstOrDefault() ?? new AppVariant
         {
             Arch = "x64",

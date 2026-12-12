@@ -27,6 +27,7 @@
                     <x:String>GitHub</x:String>
                     <x:String>GitLab</x:String>
                     <x:String>Codeberg</x:String>
+                    <x:String>WinGet</x:String>
                 </ComboBox>
                 <ToggleButton Content="List View" VerticalAlignment="Bottom" CornerRadius="4"
                               IsChecked="{x:Bind ViewModel.IsListView, Mode=TwoWay}" />

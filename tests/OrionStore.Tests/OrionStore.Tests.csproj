@@ -31,5 +31,6 @@
     <Compile Include="..\..\src\OrionStore\Services\InstallerService.cs" Link="Services\InstallerService.cs" />
     <Compile Include="..\..\src\OrionStore\Services\InstalledAppsService.cs" Link="Services\InstalledAppsService.cs" />
     <Compile Include="..\..\src\OrionStore\Services\IconService.cs" Link="Services\IconService.cs" />
+    <Compile Include="..\..\src\OrionStore\Services\WinGetHelpers.cs" Link="Services\WinGetHelpers.cs" />
   </ItemGroup>
 </Project>

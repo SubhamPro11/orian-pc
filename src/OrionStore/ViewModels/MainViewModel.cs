@@ -15,7 +15,10 @@ public sealed partial class MainViewModel : ObservableObject
     private readonly IDownloadService _downloadService;
     private readonly IInstallerService _installerService;
     private readonly IInstalledAppsService _installedAppsService;
+    private readonly IWinGetService? _winGetService;
     private readonly ILogService? _logService;
+    private CancellationTokenSource? _wingetSearchCts;
+    private List<WinGetPackageInfo> _wingetSearchCache = [];
 
     public MainViewModel(
         ICatalogService catalogService,
@@ -24,6 +27,7 @@ public sealed partial class MainViewModel : ObservableObject
         IDownloadService downloadService,
         IInstallerService installerService,
         IInstalledAppsService installedAppsService,
+        IWinGetService? winGetService = null,
         ILogService? logService = null)
     {
         _catalogService = catalogService;
@@ -32,6 +36,7 @@ public sealed partial class MainViewModel : ObservableObject
         _downloadService = downloadService;
         _installerService = installerService;
         _installedAppsService = installedAppsService;
+        _winGetService = winGetService;
         _logService = logService;
     }
 
@@ -76,11 +81,13 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] private string _gitHubTokenInput = string.Empty;
     [ObservableProperty] private string _rateLimitStatus = "Not checked";
     [ObservableProperty] private string _settingsStatusMessage = string.Empty;
+    [ObservableProperty] private string? _winGetStatusMessage;
 
     public event Action<string, object?>? NavigationRequested;
     public event Action<ElementTheme>? ThemeChangeRequested;
 
     public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
+    public bool HasWinGetWarning => !string.IsNullOrWhiteSpace(WinGetStatusMessage);
     public bool HasUpdates => UpdatesCount > 0;
     public bool ShowSkeletons => IsLoading && AllApps.Count == 0;
     public bool ShowGridView => IsListView != true;
@@ -93,6 +100,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     partial void OnUpdatesCountChanged(int value) => OnPropertyChanged(nameof(HasUpdates));
     partial void OnErrorMessageChanged(string? value) => OnPropertyChanged(nameof(HasError));
+    partial void OnWinGetStatusMessageChanged(string? value) => OnPropertyChanged(nameof(HasWinGetWarning));
     partial void OnIsLoadingChanged(bool value) => OnPropertyChanged(nameof(ShowSkeletons));
     partial void OnIsListViewChanged(bool? value)
     {
@@ -213,7 +221,6 @@ public sealed partial class MainViewModel : ObservableObject
         foreach (var a in pcApps.Skip(7).Take(3)) HiddenGemsApps.Add(a);
     }
 
-    partial void OnSearchQueryChanged(string value) => ApplyBrowseFilters();
     partial void OnSelectedPlatformChanged(PlatformType value)
     {
         OnPropertyChanged(nameof(IsPcSelected));
@@ -224,10 +231,53 @@ public sealed partial class MainViewModel : ObservableObject
     partial void OnSelectedCategoryChanged(string value) => ApplyBrowseFilters();
     partial void OnSelectedSourceFilterChanged(string value) => ApplyBrowseFilters();
 
+    partial void OnSearchQueryChanged(string value)
+    {
+        ApplyBrowseFilters();
+        _ = SearchWinGetDebouncedAsync(value);
+    }
+
+    private async Task SearchWinGetDebouncedAsync(string query)
+    {
+        _wingetSearchCts?.Cancel();
+        _wingetSearchCts?.Dispose();
+        _wingetSearchCts = null;
+
+        if (_winGetService == null || string.IsNullOrWhiteSpace(query) || query.Trim().Length < 2)
+        {
+            _wingetSearchCache = [];
+            return;
+        }
+
+        var cts = new CancellationTokenSource();
+        _wingetSearchCts = cts;
+        try
+        {
+            await Task.Delay(350, cts.Token);
+            var avail = await _winGetService.CheckAvailabilityAsync(cts.Token);
+            if (!avail.Available)
+            {
+                if (avail.IsMissingOrOutdated)
+                    WinGetStatusMessage = avail.DiagnosticMessage;
+                return;
+            }
+
+            _wingetSearchCache = await _winGetService.SearchAsync(query.Trim(), cts.Token);
+            if (!cts.IsCancellationRequested)
+                ApplyBrowseFilters();
+        }
+        catch (OperationCanceledException)
+        {
+            // Superseded by newer keystroke
+        }
+    }
+
     public void ApplyBrowseFilters()
     {
         FilteredApps.Clear();
-        IEnumerable<AppItem> query = AllApps;
+        IEnumerable<AppItem> query = _wingetSearchCache.Count > 0 && !string.IsNullOrWhiteSpace(SearchQuery)
+            ? WinGetHelpers.MergeCatalogAndWinGet(AllApps, _wingetSearchCache)
+            : AllApps;
 
         if (!string.IsNullOrWhiteSpace(SearchQuery))
         {
@@ -313,13 +363,184 @@ public sealed partial class MainViewModel : ObservableObject
     public async Task RefreshInstalledAndUpdatesAsync()
     {
         var installed = await _installedAppsService.GetInstalledAppsAsync();
-        InstalledApps.Clear();
-        foreach (var i in installed) InstalledApps.Add(i);
-
         var updates = _installedAppsService.FindAvailableUpdates(AllApps, installed);
+
+        if (_winGetService != null)
+        {
+            try
+            {
+                var avail = await _winGetService.CheckAvailabilityAsync();
+                if (avail.Available)
+                {
+                    var wgInstalled = await _winGetService.GetInstalledAndUpdatesAsync();
+                    var existingWingetIds = new HashSet<string>(
+                        installed.Where(i => !string.IsNullOrWhiteSpace(i.WinGetId)).Select(i => i.WinGetId!),
+                        StringComparer.OrdinalIgnoreCase);
+
+                    foreach (var wg in wgInstalled)
+                    {
+                        if (!string.IsNullOrWhiteSpace(wg.Id) && !existingWingetIds.Contains(wg.Id))
+                        {
+                            installed.Add(new InstalledAppInfo
+                            {
+                                Id = $"winget:{wg.Id}",
+                                DisplayName = wg.Name,
+                                DisplayVersion = wg.InstalledVersion ?? wg.Version,
+                                Source = "WinGet",
+                                WinGetId = wg.Id
+                            });
+                            existingWingetIds.Add(wg.Id);
+                        }
+
+                        if (!string.IsNullOrWhiteSpace(wg.AvailableVersion) &&
+                            !updates.Any(u => string.Equals(u.CatalogApp.WinGetId, wg.Id, StringComparison.OrdinalIgnoreCase)))
+                        {
+                            var catalogApp = new AppItem
+                            {
+                                Id = $"winget:{wg.Id}",
+                                Name = wg.Name,
+                                Author = wg.Publisher,
+                                Version = wg.AvailableVersion,
+                                LatestVersion = wg.AvailableVersion,
+                                Platform = PlatformType.PC,
+                                WinGetId = wg.Id,
+                                WinGetIconUrl = wg.IconUrl
+                            };
+                            updates.Add(new UpdateItem
+                            {
+                                CatalogApp = catalogApp,
+                                InstalledApp = new InstalledAppInfo
+                                {
+                                    Id = $"winget:{wg.Id}",
+                                    DisplayName = wg.Name,
+                                    DisplayVersion = wg.InstalledVersion ?? wg.Version,
+                                    Source = "WinGet",
+                                    WinGetId = wg.Id
+                                },
+                                AvailableVersion = wg.AvailableVersion
+                            });
+                        }
+                    }
+                }
+                else if (avail.IsMissingOrOutdated)
+                {
+                    WinGetStatusMessage = avail.DiagnosticMessage;
+                }
+            }
+            catch (Exception ex)
+            {
+                _logService?.LogError("WinGet refresh failed", ex);
+            }
+        }
+
+        InstalledApps.Clear();
+        foreach (var i in installed.OrderBy(a => a.DisplayName, StringComparer.OrdinalIgnoreCase))
+            InstalledApps.Add(i);
+
         AvailableUpdates.Clear();
         foreach (var u in updates) AvailableUpdates.Add(u);
         UpdatesCount = AvailableUpdates.Count;
+    }
+
+    public async Task StartWinGetInstallAsync(AppItem app, Func<string, string, Task<bool>> confirmAgreementsAsync)
+    {
+        if (_winGetService == null || string.IsNullOrWhiteSpace(app.WinGetId)) return;
+
+        var avail = await _winGetService.CheckAvailabilityAsync();
+        if (!avail.Available)
+        {
+            WinGetStatusMessage = avail.DiagnosticMessage ?? "WinGet is not available on this PC.";
+            return;
+        }
+
+        var agreements = await _winGetService.GetAgreementsAsync(app.WinGetId);
+        var summary = string.Join("\n\n", agreements.Select(a =>
+            string.IsNullOrWhiteSpace(a.Url) ? $"{a.Label}: {a.Text}" : $"{a.Label}: {a.Text}\n{a.Url}"));
+
+        var accepted = await confirmAgreementsAsync($"WinGet Agreements — {app.Name}", summary);
+        if (!accepted) return;
+
+        var dlItem = new DownloadItem
+        {
+            AppId = app.Id,
+            AppName = app.Name,
+            Version = app.Version,
+            FileName = $"{app.WinGetId} (WinGet)",
+            IconUrl = app.IconUrl ?? app.WinGetIconUrl,
+            GitHubOwner = app.GitHubOwner,
+            Status = DownloadStatus.Downloading,
+            StatusDetail = "Installing via WinGet..."
+        };
+        DownloadQueue.Insert(0, dlItem);
+
+        var progress = new Progress<double>(pct =>
+        {
+            dlItem.ProgressPercent = pct;
+            dlItem.StatusDetail = $"Installing via WinGet ({pct:0}%)";
+        });
+
+        var result = await _winGetService.InstallAsync(app.WinGetId, agreementsAccepted: true, progress);
+        ApplyWinGetResult(app.Name, dlItem, result);
+        await RefreshInstalledAndUpdatesAsync();
+    }
+
+    public async Task StartWinGetUpgradeAsync(UpdateItem upd, Func<string, string, Task<bool>> confirmAgreementsAsync)
+    {
+        var pkgId = upd.CatalogApp.WinGetId ?? upd.InstalledApp.WinGetId;
+        if (_winGetService == null || string.IsNullOrWhiteSpace(pkgId)) return;
+
+        var agreements = await _winGetService.GetAgreementsAsync(pkgId);
+        var summary = string.Join("\n\n", agreements.Select(a =>
+            string.IsNullOrWhiteSpace(a.Url) ? $"{a.Label}: {a.Text}" : $"{a.Label}: {a.Text}\n{a.Url}"));
+
+        var accepted = await confirmAgreementsAsync($"Update {upd.CatalogApp.Name} via WinGet?", summary);
+        if (!accepted) return;
+
+        var dlItem = new DownloadItem
+        {
+            AppId = upd.CatalogApp.Id,
+            AppName = upd.CatalogApp.Name,
+            Version = upd.AvailableVersion,
+            FileName = $"{pkgId} (WinGet)",
+            IconUrl = upd.CatalogApp.IconUrl ?? upd.CatalogApp.WinGetIconUrl,
+            Status = DownloadStatus.Downloading,
+            StatusDetail = "Updating via WinGet..."
+        };
+        DownloadQueue.Insert(0, dlItem);
+
+        var progress = new Progress<double>(pct =>
+        {
+            dlItem.ProgressPercent = pct;
+            dlItem.StatusDetail = $"Updating via WinGet ({pct:0}%)";
+        });
+
+        var result = await _winGetService.UpgradeAsync(pkgId, agreementsAccepted: true, progress);
+        ApplyWinGetResult(upd.CatalogApp.Name, dlItem, result);
+        await RefreshInstalledAndUpdatesAsync();
+    }
+
+    private void ApplyWinGetResult(string appName, DownloadItem dlItem, WinGetOperationResult result)
+    {
+        if (result.Cancelled)
+        {
+            dlItem.Status = DownloadStatus.Cancelled;
+            dlItem.StatusDetail = "Cancelled";
+        }
+        else if (result.Success)
+        {
+            dlItem.ProgressPercent = 100;
+            dlItem.Status = DownloadStatus.Completed;
+            dlItem.StatusDetail = result.RebootRequired ? "Installed (restart required)" : "Installed via WinGet";
+            if (result.RebootRequired)
+                WinGetStatusMessage = $"Restart required to finish installing {appName}.";
+        }
+        else
+        {
+            dlItem.Status = DownloadStatus.Failed;
+            dlItem.ErrorMessage = result.ErrorMessage;
+            dlItem.StatusDetail = "WinGet failed";
+            WinGetStatusMessage = result.ErrorMessage ?? $"WinGet operation failed for {appName}.";
+        }
     }
 
     public async Task StartDownloadAndInstallAsync(
@@ -354,7 +575,18 @@ public sealed partial class MainViewModel : ObservableObject
 
         foreach (var app in selected)
         {
-            await _installedAppsService.UninstallAsync(app);
+            if (app.Source == "WinGet" && !string.IsNullOrWhiteSpace(app.WinGetId) && _winGetService != null)
+            {
+                var res = await _winGetService.UninstallAsync(app.WinGetId);
+                if (res.RebootRequired)
+                    WinGetStatusMessage = $"Restart required to finish uninstalling {app.DisplayName}.";
+                else if (!res.Success)
+                    WinGetStatusMessage = res.ErrorMessage;
+            }
+            else
+            {
+                await _installedAppsService.UninstallAsync(app);
+            }
         }
         await RefreshInstalledAndUpdatesAsync();
     }
