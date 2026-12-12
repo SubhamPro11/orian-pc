@@ -61,6 +61,8 @@ public sealed class DownloadService : IDownloadService
                 ? variant.PackageType
                 : CatalogParser.DeterminePackageType(safeFileName),
             ExpectedSha256 = variant.Sha256,
+            IconUrl = app.IconUrl,
+            GitHubOwner = app.GitHubOwner,
             TotalBytes = variant.SizeBytes,
             Status = DownloadStatus.Queued,
             StatusDetail = "Queued"

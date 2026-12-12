@@ -160,6 +160,9 @@ public sealed class InstalledAppsService : IInstalledAppsService
                 var sysComp = sub?.GetValue("SystemComponent") as int?;
                 if (sysComp == 1) continue;
 
+                var installLoc = sub?.GetValue("InstallLocation") as string;
+                var displayIcon = CleanIconPath(sub?.GetValue("DisplayIcon") as string, installLoc);
+
                 target.Add(new InstalledAppInfo
                 {
                     Id = name,
@@ -167,7 +170,8 @@ public sealed class InstalledAppsService : IInstalledAppsService
                     DisplayVersion = (sub?.GetValue("DisplayVersion") as string)?.Trim() ?? string.Empty,
                     Source = sourceLabel,
                     UninstallCommand = sub?.GetValue("UninstallString") as string,
-                    InstallLocation = sub?.GetValue("InstallLocation") as string
+                    InstallLocation = installLoc,
+                    DisplayIconPath = displayIcon
                 });
             }
         }
@@ -175,6 +179,36 @@ public sealed class InstalledAppsService : IInstalledAppsService
         {
             // Registry access error
         }
+    }
+
+    private static string? CleanIconPath(string? rawDisplayIcon, string? installLocation)
+    {
+        if (!string.IsNullOrWhiteSpace(rawDisplayIcon))
+        {
+            var path = rawDisplayIcon.Trim().Trim('"');
+            var commaIdx = path.LastIndexOf(',');
+            if (commaIdx > 0 && int.TryParse(path[(commaIdx + 1)..].Trim(), out _))
+            {
+                path = path[..commaIdx].Trim().Trim('"');
+            }
+            if (File.Exists(path)) return path;
+        }
+
+        if (!string.IsNullOrWhiteSpace(installLocation) && Directory.Exists(installLocation))
+        {
+            try
+            {
+                var exe = Directory.EnumerateFiles(installLocation, "*.exe", SearchOption.TopDirectoryOnly)
+                    .FirstOrDefault(f => !Path.GetFileName(f).StartsWith("unins", StringComparison.OrdinalIgnoreCase));
+                if (exe != null) return exe;
+            }
+            catch
+            {
+                // Ignore restricted directories
+            }
+        }
+
+        return null;
     }
 
     private static (string FileName, string Arguments) ParseCommand(string command)

@@ -25,6 +25,8 @@ public sealed partial class DownloadItem : ObservableObject
     public string LocalFilePath { get; set; } = string.Empty;
     public PackageType PackageType { get; init; } = PackageType.Unknown;
     public string? ExpectedSha256 { get; init; }
+    public string? IconUrl { get; init; }
+    public string? GitHubOwner { get; init; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanPause))]
@@ -55,6 +57,7 @@ public sealed partial class InstalledAppInfo : ObservableObject
     public string? UninstallCommand { get; init; }
     public string? InstallLocation { get; init; }
     public string? PackageFullName { get; init; }
+    public string? DisplayIconPath { get; init; }
 
     [ObservableProperty] private bool? _isSelected = false;
 }

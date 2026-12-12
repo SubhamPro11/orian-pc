@@ -156,6 +156,8 @@ public static class CatalogParser
             CodebergRepo = NullIfEmpty(GetString(el, "codebergRepo")),
             ReleaseKeyword = NullIfEmpty(GetString(el, "releaseKeyword")),
             PackageName = NullIfEmpty(GetString(el, "packageName")),
+            WinGetId = NullIfEmpty(GetString(el, "wingetId")),
+            Hidden = el.TryGetProperty("hidden", out var hidEl) && hidEl.ValueKind == JsonValueKind.True,
             Category = GetString(el, "category") ?? "Utility",
             Tags = tags,
             Platform = ParsePlatform(GetString(el, "platform")),

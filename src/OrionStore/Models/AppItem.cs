@@ -35,6 +35,9 @@ public sealed class AppItem
     public string? CodebergRepo { get; init; }
     public string? ReleaseKeyword { get; init; }
     public string? PackageName { get; init; }
+    public string? WinGetId { get; init; }
+    public string? WinGetIconUrl { get; set; }
+    public bool Hidden { get; init; }
     public string Category { get; init; } = "Utility";
     public List<string> Tags { get; init; } = [];
     public PlatformType Platform { get; init; } = PlatformType.Unknown;
@@ -57,4 +60,28 @@ public sealed class AppItem
                         : SourceProvider.Unknown;
 
     public bool IsPcApp => Platform == PlatformType.PC;
+
+    public string? GitHubOwner
+    {
+        get
+        {
+            if (!string.IsNullOrWhiteSpace(GitHubRepo))
+            {
+                var parts = GitHubRepo.Trim().Trim('/').Split('/');
+                if (parts.Length >= 1 && !string.IsNullOrWhiteSpace(parts[0]))
+                    return parts[0];
+            }
+
+            if (!string.IsNullOrWhiteSpace(RepoUrl) &&
+                Uri.TryCreate(RepoUrl, UriKind.Absolute, out var uri) &&
+                uri.Host.Equals("github.com", StringComparison.OrdinalIgnoreCase))
+            {
+                var segs = uri.AbsolutePath.Trim('/').Split('/');
+                if (segs.Length >= 1 && !string.IsNullOrWhiteSpace(segs[0]))
+                    return segs[0];
+            }
+
+            return null;
+        }
+    }
 }

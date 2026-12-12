@@ -51,6 +51,8 @@ public partial class App : Application
         services.AddSingleton<ICredentialService, CredentialService>();
         services.AddSingleton<ICatalogService>(sp =>
             new CatalogService(sp.GetRequiredService<HttpClient>(), sp.GetRequiredService<ILogService>()));
+        services.AddSingleton<IIconService>(sp =>
+            new IconService(sp.GetRequiredService<HttpClient>(), sp.GetRequiredService<ILogService>()));
         services.AddSingleton<IReleaseService, ReleaseService>();
         services.AddSingleton<IDownloadService, DownloadService>();
         services.AddSingleton<IInstallerService, InstallerService>();
