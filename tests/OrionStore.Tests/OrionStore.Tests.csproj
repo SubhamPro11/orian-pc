@@ -11,6 +11,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
     <PackageReference Include="coverlet.collector" Version="6.0.4" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.13.0" />
     <PackageReference Include="xunit" Version="2.9.3" />
@@ -24,5 +25,9 @@
     <Compile Include="..\..\src\OrionStore\Services\CredentialService.cs" Link="Services\CredentialService.cs" />
     <Compile Include="..\..\src\OrionStore\Services\CatalogService.cs" Link="Services\CatalogService.cs" />
     <Compile Include="..\..\src\OrionStore\Services\ReleaseService.cs" Link="Services\ReleaseService.cs" />
+    <Compile Include="..\..\src\OrionStore\Services\PathSecurity.cs" Link="Services\PathSecurity.cs" />
+    <Compile Include="..\..\src\OrionStore\Services\DownloadService.cs" Link="Services\DownloadService.cs" />
+    <Compile Include="..\..\src\OrionStore\Services\InstallerService.cs" Link="Services\InstallerService.cs" />
+    <Compile Include="..\..\src\OrionStore\Services\InstalledAppsService.cs" Link="Services\InstalledAppsService.cs" />
   </ItemGroup>
 </Project>

@@ -12,16 +12,29 @@ public sealed partial class MainViewModel : ObservableObject
     private readonly ICatalogService _catalogService;
     private readonly IReleaseService _releaseService;
     private readonly ICredentialService _credentialService;
+    private readonly IDownloadService _downloadService;
+    private readonly IInstallerService _installerService;
+    private readonly IInstalledAppsService _installedAppsService;
 
     public MainViewModel(
         ICatalogService catalogService,
         IReleaseService releaseService,
-        ICredentialService credentialService)
+        ICredentialService credentialService,
+        IDownloadService downloadService,
+        IInstallerService installerService,
+        IInstalledAppsService installedAppsService)
     {
         _catalogService = catalogService;
         _releaseService = releaseService;
         _credentialService = credentialService;
+        _downloadService = downloadService;
+        _installerService = installerService;
+        _installedAppsService = installedAppsService;
     }
+
+    public ObservableCollection<DownloadItem> DownloadQueue => _downloadService.Queue;
+    public ObservableCollection<InstalledAppInfo> InstalledApps { get; } = [];
+    public ObservableCollection<UpdateItem> AvailableUpdates { get; } = [];
 
     [ObservableProperty] private string _appTitle = "Orion Store";
     [ObservableProperty] private bool _isLoading;
@@ -63,7 +76,10 @@ public sealed partial class MainViewModel : ObservableObject
     public event Action<ElementTheme>? ThemeChangeRequested;
 
     public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
+    public bool HasUpdates => UpdatesCount > 0;
     public bool HasNoResults => !IsLoading && string.IsNullOrEmpty(ErrorMessage) && FilteredApps.Count == 0;
+
+    partial void OnUpdatesCountChanged(int value) => OnPropertyChanged(nameof(HasUpdates));
 
     partial void OnErrorMessageChanged(string? value) => OnPropertyChanged(nameof(HasError));
 
@@ -104,6 +120,7 @@ public sealed partial class MainViewModel : ObservableObject
 
             PopulateDiscoverCollections();
             ApplyBrowseFilters();
+            await RefreshInstalledAndUpdatesAsync();
 
             var token = _credentialService.GetGitHubToken();
             if (!string.IsNullOrWhiteSpace(token))
@@ -225,5 +242,55 @@ public sealed partial class MainViewModel : ObservableObject
         }
         IsRateLimited = info.IsLimited;
         RateLimitStatus = $"{info.Remaining} / {info.Limit} requests remaining";
+    }
+
+    [RelayCommand]
+    public async Task RefreshInstalledAndUpdatesAsync()
+    {
+        var installed = await _installedAppsService.GetInstalledAppsAsync();
+        InstalledApps.Clear();
+        foreach (var i in installed) InstalledApps.Add(i);
+
+        var updates = _installedAppsService.FindAvailableUpdates(AllApps, installed);
+        AvailableUpdates.Clear();
+        foreach (var u in updates) AvailableUpdates.Add(u);
+        UpdatesCount = AvailableUpdates.Count;
+    }
+
+    public async Task StartDownloadAndInstallAsync(
+        AppItem app,
+        AppVariant variant,
+        Func<string, string, Task<bool>> confirmAsync)
+    {
+        var dl = await _downloadService.EnqueueAsync(app, variant);
+        if (dl.Status == DownloadStatus.Completed)
+        {
+            await _installerService.InstallAsync(dl, InstallLocation, confirmAsync);
+            await RefreshInstalledAndUpdatesAsync();
+        }
+    }
+
+    public void PauseDownload(Guid id) => _downloadService.Pause(id);
+    public Task ResumeDownloadAsync(Guid id) => _downloadService.ResumeAsync(id);
+    public void CancelDownload(Guid id) => _downloadService.Cancel(id);
+    public Task RetryDownloadAsync(Guid id) => _downloadService.RetryAsync(id);
+
+    public Task<bool> InstallDownloadedAsync(DownloadItem item, Func<string, string, Task<bool>> confirmAsync)
+        => _installerService.InstallAsync(item, InstallLocation, confirmAsync);
+
+    public async Task BatchUninstallSelectedAsync(Func<string, string, Task<bool>> confirmAsync)
+    {
+        var selected = InstalledApps.Where(a => a.IsSelected == true).ToList();
+        if (selected.Count == 0) return;
+        var ok = await confirmAsync(
+            $"Uninstall {selected.Count} app(s)?",
+            $"This will uninstall: {string.Join(", ", selected.Select(s => s.DisplayName))}.");
+        if (!ok) return;
+
+        foreach (var app in selected)
+        {
+            await _installedAppsService.UninstallAsync(app);
+        }
+        await RefreshInstalledAndUpdatesAsync();
     }
 }

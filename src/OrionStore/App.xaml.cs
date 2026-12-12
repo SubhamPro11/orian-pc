@@ -24,6 +24,9 @@ public partial class App : Application
         services.AddSingleton<ICredentialService, CredentialService>();
         services.AddSingleton<ICatalogService, CatalogService>();
         services.AddSingleton<IReleaseService, ReleaseService>();
+        services.AddSingleton<IDownloadService, DownloadService>();
+        services.AddSingleton<IInstallerService, InstallerService>();
+        services.AddSingleton<IInstalledAppsService, InstalledAppsService>();
         services.AddSingleton<MainViewModel>();
         return services.BuildServiceProvider();
     }
