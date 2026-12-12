@@ -39,11 +39,16 @@
                                 <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                                     <TextBlock Text="{x:Bind LocalFilePath}" Style="{StaticResource OrionMonoMetaStyle}" TextTrimming="CharacterEllipsis" />
                                     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
-                                        <Button Content="Pause" CornerRadius="4" Click="OnPauseClicked" Tag="{x:Bind Id}" />
-                                        <Button Content="Resume" CornerRadius="4" Click="OnResumeClicked" Tag="{x:Bind Id}" />
-                                        <Button Content="Retry" CornerRadius="4" Click="OnRetryClicked" Tag="{x:Bind Id}" />
-                                        <Button Content="Install" Style="{ThemeResource AccentButtonStyle}" CornerRadius="4" Click="OnInstallClicked" Tag="{x:Bind}" />
-                                        <Button Content="Cancel" CornerRadius="4" Click="OnCancelClicked" Tag="{x:Bind Id}" />
+                                        <Button Content="Pause" CornerRadius="4" Click="OnPauseClicked" Tag="{x:Bind Id}"
+                                                Visibility="{x:Bind CanPause, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                        <Button Content="Resume" CornerRadius="4" Click="OnResumeClicked" Tag="{x:Bind Id}"
+                                                Visibility="{x:Bind CanResume, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                        <Button Content="Retry" CornerRadius="4" Click="OnRetryClicked" Tag="{x:Bind Id}"
+                                                Visibility="{x:Bind CanRetry, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                        <Button Content="Install" Style="{ThemeResource AccentButtonStyle}" CornerRadius="4" Click="OnInstallClicked" Tag="{x:Bind}"
+                                                Visibility="{x:Bind CanInstall, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                        <Button Content="Cancel" CornerRadius="4" Click="OnCancelClicked" Tag="{x:Bind Id}"
+                                                Visibility="{x:Bind CanCancel, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
                                     </StackPanel>
                                 </Grid>
                             </StackPanel>

@@ -14,9 +14,19 @@
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
                 <Button Content="Refresh" CornerRadius="4" Command="{x:Bind ViewModel.RefreshInstalledAndUpdatesCommand}" />
-                <Button Content="Uninstall selected" CornerRadius="4" Click="OnBatchUninstallClicked" />
+                <Button Content="Uninstall selected" CornerRadius="4"
+                        IsEnabled="{x:Bind ViewModel.HasSelectedInstalledApps, Mode=OneWay}"
+                        Click="OnBatchUninstallClicked" />
             </StackPanel>
         </Grid>
+
+        <Border Grid.Row="1" Style="{StaticResource OrionCardStyle}" VerticalAlignment="Top"
+                Visibility="{x:Bind ViewModel.InstalledApps.Count, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Inverse}">
+            <StackPanel Spacing="6">
+                <TextBlock Text="No installed applications found" FontWeight="SemiBold" Foreground="{ThemeResource OrionTextPrimaryBrush}" />
+                <TextBlock Text="Click Refresh to rescan Registry, MSIX, and portable installations." Style="{StaticResource OrionMonoMetaStyle}" />
+            </StackPanel>
+        </Border>
 
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
             <ListView ItemsSource="{x:Bind ViewModel.InstalledApps, Mode=OneWay}" SelectionMode="None">
@@ -24,7 +34,7 @@
                     <DataTemplate x:DataType="models:InstalledAppInfo">
                         <Border Style="{StaticResource OrionCardStyle}" Margin="0,0,0,8">
                             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" VerticalAlignment="Center">
-                                <CheckBox IsChecked="{x:Bind IsSelected, Mode=TwoWay}" MinWidth="28" />
+                                <CheckBox IsChecked="{x:Bind IsSelected, Mode=TwoWay}" Checked="OnItemSelectionChanged" Unchecked="OnItemSelectionChanged" MinWidth="28" />
                                 <StackPanel Grid.Column="1" Spacing="2">
                                     <TextBlock Text="{x:Bind DisplayName}" FontWeight="SemiBold" Foreground="{ThemeResource OrionTextPrimaryBrush}" />
                                     <StackPanel Orientation="Horizontal" Spacing="6">

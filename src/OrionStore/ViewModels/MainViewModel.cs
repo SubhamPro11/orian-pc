@@ -83,12 +83,23 @@ public sealed partial class MainViewModel : ObservableObject
     public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
     public bool HasUpdates => UpdatesCount > 0;
     public bool ShowSkeletons => IsLoading && AllApps.Count == 0;
+    public bool ShowGridView => IsListView != true;
+    public bool ShowListView => IsListView == true;
+    public bool IsPcSelected => SelectedPlatform == PlatformType.PC;
+    public bool IsAndroidSelected => SelectedPlatform == PlatformType.Android;
+    public bool IsTvSelected => SelectedPlatform == PlatformType.TV;
+    public bool HasSelectedInstalledApps => InstalledApps.Any(a => a.IsSelected == true);
     public bool HasNoResults => !IsLoading && string.IsNullOrEmpty(ErrorMessage) && FilteredApps.Count == 0;
 
     partial void OnUpdatesCountChanged(int value) => OnPropertyChanged(nameof(HasUpdates));
-
     partial void OnErrorMessageChanged(string? value) => OnPropertyChanged(nameof(HasError));
     partial void OnIsLoadingChanged(bool value) => OnPropertyChanged(nameof(ShowSkeletons));
+    partial void OnIsListViewChanged(bool? value)
+    {
+        OnPropertyChanged(nameof(ShowGridView));
+        OnPropertyChanged(nameof(ShowListView));
+    }
+    public void NotifyInstalledSelectionChanged() => OnPropertyChanged(nameof(HasSelectedInstalledApps));
 
     private bool CanLoadCatalog() => !IsLoading;
 
@@ -102,6 +113,9 @@ public sealed partial class MainViewModel : ObservableObject
 
         try
         {
+            // 0. Scan local installed apps immediately so Installed is never blank
+            await RefreshInstalledAndUpdatesAsync();
+
             // 1. Show cached catalog immediately if available
             var cached = await _catalogService.LoadCachedCatalogAsync();
             if (cached != null && cached.Apps.Count > 0)
@@ -200,7 +214,13 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     partial void OnSearchQueryChanged(string value) => ApplyBrowseFilters();
-    partial void OnSelectedPlatformChanged(PlatformType value) => ApplyBrowseFilters();
+    partial void OnSelectedPlatformChanged(PlatformType value)
+    {
+        OnPropertyChanged(nameof(IsPcSelected));
+        OnPropertyChanged(nameof(IsAndroidSelected));
+        OnPropertyChanged(nameof(IsTvSelected));
+        ApplyBrowseFilters();
+    }
     partial void OnSelectedCategoryChanged(string value) => ApplyBrowseFilters();
     partial void OnSelectedSourceFilterChanged(string value) => ApplyBrowseFilters();
 

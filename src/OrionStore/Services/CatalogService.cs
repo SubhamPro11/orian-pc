@@ -18,8 +18,7 @@ public sealed class CatalogService : ICatalogService
 
     private static readonly TimeSpan[] RetryDelays =
     [
-        TimeSpan.FromMilliseconds(250),
-        TimeSpan.FromMilliseconds(750)
+        TimeSpan.FromMilliseconds(250)
     ];
 
     private readonly HttpClient _http;
@@ -70,24 +69,27 @@ public sealed class CatalogService : ICatalogService
 
     public async Task<CatalogLoadResult> LoadCatalogAsync(CancellationToken ct = default)
     {
-        foreach (var (name, configUrl, fallbackAppsUrl) in Sources)
+        for (int attempt = 0; attempt <= RetryDelays.Length; attempt++)
         {
-            for (int attempt = 0; attempt <= RetryDelays.Length; attempt++)
+            foreach (var (name, configUrl, fallbackAppsUrl) in Sources)
             {
                 try
                 {
-                    var configJson = await _http.GetStringAsync(configUrl, ct);
+                    using var attemptCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                    attemptCts.CancelAfter(TimeSpan.FromSeconds(name == "GitHub" ? 6 : 15));
+
+                    var configJson = await _http.GetStringAsync(configUrl, attemptCts.Token);
                     var config = CatalogParser.ParseConfig(configJson);
-                    var appsUrl = !string.IsNullOrWhiteSpace(config?.AppsJsonUrl)
+                    var appsUrl = name == "GitHub" && !string.IsNullOrWhiteSpace(config?.AppsJsonUrl)
                         ? config.AppsJsonUrl
                         : fallbackAppsUrl;
 
-                    var appsJson = await _http.GetStringAsync(appsUrl, ct);
+                    var appsJson = await _http.GetStringAsync(appsUrl, attemptCts.Token);
                     var apps = CatalogParser.ParseApps(appsJson);
                     if (apps.Count == 0)
                     {
                         _log?.LogError($"Catalog source '{name}' returned 0 valid apps (bad or empty JSON).");
-                        break;
+                        continue;
                     }
 
                     await SaveCacheAsync(appsJson, configJson, ct);
@@ -107,11 +109,12 @@ public sealed class CatalogService : ICatalogService
                 catch (Exception ex)
                 {
                     _log?.LogError($"Catalog fetch failed on '{name}' (attempt {attempt + 1})", ex);
-                    if (attempt < RetryDelays.Length)
-                    {
-                        await Task.Delay(RetryDelays[attempt], ct);
-                    }
                 }
+            }
+
+            if (attempt < RetryDelays.Length)
+            {
+                await Task.Delay(RetryDelays[attempt], ct);
             }
         }
 

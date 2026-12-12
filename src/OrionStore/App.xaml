@@ -58,6 +58,24 @@
 
             <FontFamily x:Key="OrionMonoFont">Cascadia Mono, Consolas</FontFamily>
 
+            <!-- Override Windows system accent with official Orion logo accent (#5B5FDE) -->
+            <Color x:Key="SystemAccentColor">#5B5FDE</Color>
+            <SolidColorBrush x:Key="AccentButtonBackground" Color="#5B5FDE" />
+            <SolidColorBrush x:Key="AccentButtonBackgroundPointerOver" Color="#6D71E6" />
+            <SolidColorBrush x:Key="AccentButtonBackgroundPressed" Color="#4B4FC7" />
+            <SolidColorBrush x:Key="AccentButtonForeground" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="AccentButtonForegroundPointerOver" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="AccentButtonForegroundPressed" Color="#E5E5E5" />
+            <SolidColorBrush x:Key="ToggleSwitchFillOn" Color="#5B5FDE" />
+            <SolidColorBrush x:Key="ToggleSwitchFillOnPointerOver" Color="#6D71E6" />
+            <SolidColorBrush x:Key="ToggleSwitchFillOnPressed" Color="#4B4FC7" />
+            <SolidColorBrush x:Key="ToggleButtonBackgroundChecked" Color="#5B5FDE" />
+            <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPointerOver" Color="#6D71E6" />
+            <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPressed" Color="#4B4FC7" />
+            <SolidColorBrush x:Key="ToggleButtonForegroundChecked" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="ToggleButtonForegroundCheckedPointerOver" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="ToggleButtonForegroundCheckedPressed" Color="#E5E5E5" />
+
             <Style x:Key="OrionCardStyle" TargetType="Border">
                 <Setter Property="Background" Value="{ThemeResource OrionSurfaceBrush}" />
                 <Setter Property="BorderBrush" Value="{ThemeResource OrionBorderBrush}" />

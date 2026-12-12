@@ -12,15 +12,19 @@
             <Border Style="{StaticResource OrionCardStyle}">
                 <StackPanel Spacing="12">
                     <TextBlock Text="Step 1 · Public Source Repository (GitHub, GitLab, or Codeberg)" Style="{StaticResource OrionSectionTitleStyle}" />
-                    <TextBox Header="Repository URL" PlaceholderText="https://github.com/owner/repo" CornerRadius="4" />
-                    <ComboBox Header="Target Platform" SelectedIndex="0" Width="180" CornerRadius="4">
+                    <TextBox x:Name="RepoUrlBox" Header="Repository URL" PlaceholderText="https://github.com/owner/repo" CornerRadius="4" />
+                    <ComboBox x:Name="PlatformBox" Header="Target Platform" SelectedIndex="0" Width="180" CornerRadius="4">
                         <x:String>PC</x:String>
                         <x:String>Android</x:String>
                         <x:String>TV</x:String>
                     </ComboBox>
-                    <TextBox Header="Category" PlaceholderText="Development, Utility, Media..." CornerRadius="4" />
-                    <TextBox Header="Release Keyword (optional)" PlaceholderText="e.g. win-x64" CornerRadius="4" />
-                    <Button Content="Inspect Repository &amp; Continue" Style="{ThemeResource AccentButtonStyle}" CornerRadius="4" />
+                    <TextBox x:Name="CategoryBox" Header="Category" PlaceholderText="Development, Utility, Media..." CornerRadius="4" />
+                    <TextBox x:Name="KeywordBox" Header="Release Keyword (optional)" PlaceholderText="e.g. win-x64" CornerRadius="4" />
+                    <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                        <Button x:Name="InspectBtn" Content="Inspect Repository &amp; Continue" Style="{ThemeResource AccentButtonStyle}" CornerRadius="4" Click="OnInspectClicked" />
+                        <ProgressRing x:Name="InspectRing" IsActive="False" Width="20" Height="20" Visibility="Collapsed" />
+                    </StackPanel>
+                    <InfoBar x:Name="SubmitStatusBar" IsOpen="False" Visibility="Collapsed" IsClosable="False" />
                 </StackPanel>
             </Border>
         </StackPanel>

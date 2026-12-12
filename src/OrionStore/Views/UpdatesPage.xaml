@@ -6,8 +6,15 @@
     xmlns:models="using:OrionStore.Models"
     Background="Transparent">
 
-    <Grid RowDefinitions="Auto,*" Padding="24,20" RowSpacing="16">
-        <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+    <Grid RowDefinitions="Auto,Auto,*" Padding="24,20" RowSpacing="16">
+        <InfoBar Severity="Warning"
+                 IsOpen="{x:Bind ViewModel.IsOffline, Mode=OneWay}"
+                 Visibility="{x:Bind ViewModel.IsOffline, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}"
+                 IsClosable="False"
+                 Title="Offline Mode"
+                 Message="Update checks require a live catalog connection." />
+
+        <Grid Grid.Row="1" ColumnDefinitions="*,Auto" VerticalAlignment="Center">
             <StackPanel Spacing="4">
                 <TextBlock Text="Updates" Style="{StaticResource OrionPageTitleStyle}" />
                 <TextBlock Text="Installed PC apps are checked against GitHub, GitLab, and Codeberg releases." Foreground="{ThemeResource OrionTextSecondaryBrush}" />
@@ -20,7 +27,7 @@
             </StackPanel>
         </Grid>
 
-        <Border Grid.Row="1" Style="{StaticResource OrionCardStyle}" VerticalAlignment="Top"
+        <Border Grid.Row="2" Style="{StaticResource OrionCardStyle}" VerticalAlignment="Top"
                 Visibility="{x:Bind ViewModel.AvailableUpdates.Count, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Inverse}">
             <StackPanel Spacing="6">
                 <TextBlock Text="All tracked apps are up to date" FontWeight="SemiBold" Foreground="{ThemeResource OrionTextPrimaryBrush}" />
@@ -28,7 +35,7 @@
             </StackPanel>
         </Border>
 
-        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
             <ListView ItemsSource="{x:Bind ViewModel.AvailableUpdates, Mode=OneWay}" SelectionMode="None">
                 <ListView.ItemTemplate>
                     <DataTemplate x:DataType="models:UpdateItem">

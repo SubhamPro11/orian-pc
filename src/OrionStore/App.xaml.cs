@@ -25,10 +25,28 @@ public partial class App : Application
         {
             var handler = new SocketsHttpHandler
             {
-                ConnectTimeout = TimeSpan.FromSeconds(8),
-                AutomaticDecompression = System.Net.DecompressionMethods.All
+                ConnectTimeout = TimeSpan.FromSeconds(6),
+                AutomaticDecompression = System.Net.DecompressionMethods.All,
+                ConnectCallback = async (ctx, token) =>
+                {
+                    var ips = await System.Net.Dns.GetHostAddressesAsync(ctx.DnsEndPoint.Host, System.Net.Sockets.AddressFamily.InterNetwork, token);
+                    var socket = new System.Net.Sockets.Socket(System.Net.Sockets.AddressFamily.InterNetwork, System.Net.Sockets.SocketType.Stream, System.Net.Sockets.ProtocolType.Tcp)
+                    {
+                        NoDelay = true
+                    };
+                    try
+                    {
+                        await socket.ConnectAsync(ips, ctx.DnsEndPoint.Port, token);
+                        return new System.Net.Sockets.NetworkStream(socket, ownsSocket: true);
+                    }
+                    catch
+                    {
+                        socket.Dispose();
+                        throw;
+                    }
+                }
             };
-            return new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(15) };
+            return new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(20) };
         });
         services.AddSingleton<ICredentialService, CredentialService>();
         services.AddSingleton<ICatalogService>(sp =>

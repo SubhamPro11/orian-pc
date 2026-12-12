@@ -11,10 +11,10 @@
         <StackPanel Spacing="12">
             <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                 <TextBlock Text="Browse Catalog" Style="{StaticResource OrionPageTitleStyle}" />
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
-                    <Button Content="PC" Tag="PC" CornerRadius="4" Click="OnPlatformTabClicked" />
-                    <Button Content="Android" Tag="Android" CornerRadius="4" Click="OnPlatformTabClicked" />
-                    <Button Content="TV" Tag="TV" CornerRadius="4" Click="OnPlatformTabClicked" />
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+                    <Button x:Name="PcTabBtn" Content="PC" Tag="PC" CornerRadius="4" Click="OnPlatformTabClicked" />
+                    <Button x:Name="AndroidTabBtn" Content="Android" Tag="Android" CornerRadius="4" Click="OnPlatformTabClicked" />
+                    <Button x:Name="TvTabBtn" Content="TV" Tag="TV" CornerRadius="4" Click="OnPlatformTabClicked" />
                 </StackPanel>
             </Grid>
 
@@ -32,6 +32,26 @@
             </StackPanel>
         </StackPanel>
 
+        <!-- Loading Skeleton -->
+        <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="12" VerticalAlignment="Top"
+                    Visibility="{x:Bind ViewModel.ShowSkeletons, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+            <Border Style="{StaticResource OrionCardStyle}" Width="310" Height="88" />
+            <Border Style="{StaticResource OrionCardStyle}" Width="310" Height="88" />
+            <Border Style="{StaticResource OrionCardStyle}" Width="310" Height="88" />
+        </StackPanel>
+
+        <!-- Error / Offline Empty State -->
+        <InfoBar Grid.Row="1" Severity="Error" VerticalAlignment="Top"
+                 IsOpen="{x:Bind ViewModel.HasError, Mode=OneWay}"
+                 Visibility="{x:Bind ViewModel.HasError, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}"
+                 IsClosable="False"
+                 Title="Catalog Load Failed"
+                 Message="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}">
+            <InfoBar.ActionButton>
+                <Button Content="Retry" Command="{x:Bind ViewModel.LoadCatalogCommand}" />
+            </InfoBar.ActionButton>
+        </InfoBar>
+
         <!-- No Results Empty State -->
         <Border Grid.Row="1" Style="{StaticResource OrionCardStyle}" VerticalAlignment="Top"
                 Visibility="{x:Bind ViewModel.HasNoResults, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
@@ -42,8 +62,9 @@
             </StackPanel>
         </Border>
 
-        <!-- Results Grid -->
-        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+        <!-- Grid View -->
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"
+                      Visibility="{x:Bind ViewModel.ShowGridView, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
             <GridView ItemsSource="{x:Bind ViewModel.FilteredApps, Mode=OneWay}"
                       SelectionMode="None"
                       IsItemClickEnabled="True"
@@ -73,6 +94,38 @@
                     </DataTemplate>
                 </GridView.ItemTemplate>
             </GridView>
+        </ScrollViewer>
+
+        <!-- List View -->
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"
+                      Visibility="{x:Bind ViewModel.ShowListView, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+            <ListView ItemsSource="{x:Bind ViewModel.FilteredApps, Mode=OneWay}"
+                      SelectionMode="None"
+                      IsItemClickEnabled="True"
+                      ItemClick="OnAppClicked">
+                <ListView.ItemTemplate>
+                    <DataTemplate x:DataType="models:AppItem">
+                        <Border Style="{StaticResource OrionCardStyle}" Margin="0,0,0,8" Padding="12">
+                            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="16" VerticalAlignment="Center">
+                                <StackPanel Spacing="2">
+                                    <TextBlock Text="{x:Bind Name}" FontSize="14" FontWeight="SemiBold" Foreground="{ThemeResource OrionTextPrimaryBrush}" />
+                                    <TextBlock Text="{x:Bind Author}" FontSize="12" Foreground="{ThemeResource OrionTextSecondaryBrush}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                    <TextBlock Text="{x:Bind SourceProvider}" Style="{StaticResource OrionMonoMetaStyle}" />
+                                    <TextBlock Text="·" Style="{StaticResource OrionMonoMetaStyle}" />
+                                    <TextBlock Text="{x:Bind Version}" Style="{StaticResource OrionMonoMetaStyle}" />
+                                    <TextBlock Text="·" Style="{StaticResource OrionMonoMetaStyle}" />
+                                    <TextBlock Text="{x:Bind Size}" Style="{StaticResource OrionMonoMetaStyle}" />
+                                </StackPanel>
+                                <Border Grid.Column="2" Style="{StaticResource OrionTagStyle}">
+                                    <TextBlock Text="{x:Bind Platform}" Style="{StaticResource OrionMonoMetaStyle}" FontSize="10" />
+                                </Border>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ListView.ItemTemplate>
+            </ListView>
         </ScrollViewer>
     </Grid>
 </Page>

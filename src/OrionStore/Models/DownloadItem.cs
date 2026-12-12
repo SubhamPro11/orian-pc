@@ -26,12 +26,24 @@ public sealed partial class DownloadItem : ObservableObject
     public PackageType PackageType { get; init; } = PackageType.Unknown;
     public string? ExpectedSha256 { get; init; }
 
-    [ObservableProperty] private DownloadStatus _status = DownloadStatus.Queued;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanPause))]
+    [NotifyPropertyChangedFor(nameof(CanResume))]
+    [NotifyPropertyChangedFor(nameof(CanRetry))]
+    [NotifyPropertyChangedFor(nameof(CanInstall))]
+    [NotifyPropertyChangedFor(nameof(CanCancel))]
+    private DownloadStatus _status = DownloadStatus.Queued;
     [ObservableProperty] private double _progressPercent;
     [ObservableProperty] private long _bytesDownloaded;
     [ObservableProperty] private long? _totalBytes;
     [ObservableProperty] private string _statusDetail = "Queued";
     [ObservableProperty] private string? _errorMessage;
+
+    public bool CanPause => Status == DownloadStatus.Downloading;
+    public bool CanResume => Status == DownloadStatus.Paused;
+    public bool CanRetry => Status is DownloadStatus.Failed or DownloadStatus.Cancelled;
+    public bool CanInstall => Status == DownloadStatus.Completed;
+    public bool CanCancel => Status is DownloadStatus.Queued or DownloadStatus.Downloading or DownloadStatus.Paused;
 }
 
 public sealed partial class InstalledAppInfo : ObservableObject

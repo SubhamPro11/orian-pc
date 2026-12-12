@@ -15,6 +15,11 @@ public sealed partial class InstalledPage : Page
         InitializeComponent();
     }
 
+    private void OnItemSelectionChanged(object sender, RoutedEventArgs e)
+    {
+        ViewModel.NotifyInstalledSelectionChanged();
+    }
+
     private async void OnBatchUninstallClicked(object sender, RoutedEventArgs e)
     {
         await ViewModel.BatchUninstallSelectedAsync(ConfirmDialogAsync);
