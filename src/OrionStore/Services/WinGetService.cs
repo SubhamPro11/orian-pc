@@ -118,12 +118,15 @@ public sealed class WinGetService : IWinGetService
                 {
                     var compOpts = new CreateCompositePackageCatalogOptions();
                     compOpts.Catalogs.Add(remoteRef);
+                    compOpts.CompositeSearchBehavior = CompositeSearchBehavior.LocalCatalogs;
                     compOpts.InstalledScope = PackageInstallScope.Any;
+                    using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                    timeoutCts.CancelAfter(TimeSpan.FromSeconds(15));
                     var compRef = pm.CreateCompositePackageCatalog(compOpts);
-                    var connect = await compRef.ConnectAsync().AsTask(ct);
+                    var connect = await compRef.ConnectAsync().AsTask(timeoutCts.Token);
                     if (connect.Status == ConnectResultStatus.Ok)
                     {
-                        var findRes = await connect.PackageCatalog.FindPackagesAsync(new FindPackagesOptions()).AsTask(ct);
+                        var findRes = await connect.PackageCatalog.FindPackagesAsync(new FindPackagesOptions()).AsTask(timeoutCts.Token);
                         var list = new List<WinGetPackageInfo>();
                         for (int i = 0; i < findRes.Matches.Count; i++)
                         {

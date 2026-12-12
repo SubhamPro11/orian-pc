@@ -121,9 +121,6 @@ public sealed partial class MainViewModel : ObservableObject
 
         try
         {
-            // 0. Scan local installed apps immediately so Installed is never blank
-            await RefreshInstalledAndUpdatesAsync();
-
             // 1. Show cached catalog immediately if available
             var cached = await _catalogService.LoadCachedCatalogAsync();
             if (cached != null && cached.Apps.Count > 0)
@@ -131,7 +128,10 @@ public sealed partial class MainViewModel : ObservableObject
                 ApplyCatalogResult(cached);
             }
 
-            // 2. Refresh from remote in background
+            // 2. Scan installed apps in background so slow WinGet COM calls never block catalog startup
+            _ = RefreshInstalledAndUpdatesAsync();
+
+            // 3. Refresh from remote mirrors
             var result = await _catalogService.LoadCatalogAsync();
             if (result.Apps.Count > 0)
             {
@@ -144,7 +144,7 @@ public sealed partial class MainViewModel : ObservableObject
                 CatalogSource = result.SourceName;
             }
 
-            await RefreshInstalledAndUpdatesAsync();
+            _ = RefreshInstalledAndUpdatesAsync();
 
             var token = _credentialService.GetGitHubToken();
             if (!string.IsNullOrWhiteSpace(token))
