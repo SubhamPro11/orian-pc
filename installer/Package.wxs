@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package
+      Name="Orion Store"
+      Manufacturer="Orion Store Contributors"
+      Version="$(var.AppVersion)"
+      UpgradeCode="A9E4C3D2-7B1F-4A8D-9E2C-5F6B8D1A3C4E"
+      Scope="perMachine">
+
+    <MajorUpgrade DowngradeErrorMessage="A newer version of Orion Store is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <StandardDirectory Id="ProgramFiles6432Folder">
+      <Directory Id="INSTALLFOLDER" Name="Orion Store">
+        <Component Id="MainFiles" Guid="*">
+          <Files Include="$(var.PublishDir)\**" />
+        </Component>
+      </Directory>
+    </StandardDirectory>
+
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="ApplicationProgramsFolder" Name="Orion Store">
+        <Component Id="StartMenuShortcut" Guid="B7F2D4E1-3C8A-4D9B-8E1F-2A4C6D8E0F1A">
+          <Shortcut
+              Id="OrionStoreStartMenuShortcut"
+              Name="Orion Store"
+              Description="Open-source desktop app store"
+              Target="[INSTALLFOLDER]OrionStore.exe"
+              WorkingDirectory="INSTALLFOLDER" />
+          <RemoveFolder Id="CleanUpShortCut" Directory="ApplicationProgramsFolder" On="uninstall" />
+          <RegistryValue Root="HKCU" Key="Software\OrionStore" Name="installed" Type="integer" Value="1" KeyPath="yes" />
+        </Component>
+      </Directory>
+    </StandardDirectory>
+
+    <Feature Id="ProductFeature" Title="Orion Store" Level="1">
+      <ComponentRef Id="MainFiles" />
+      <ComponentRef Id="StartMenuShortcut" />
+    </Feature>
+  </Package>
+</Wix>
