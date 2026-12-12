@@ -15,6 +15,7 @@ public sealed partial class MainViewModel : ObservableObject
     private readonly IDownloadService _downloadService;
     private readonly IInstallerService _installerService;
     private readonly IInstalledAppsService _installedAppsService;
+    private readonly ILogService? _logService;
 
     public MainViewModel(
         ICatalogService catalogService,
@@ -22,7 +23,8 @@ public sealed partial class MainViewModel : ObservableObject
         ICredentialService credentialService,
         IDownloadService downloadService,
         IInstallerService installerService,
-        IInstalledAppsService installedAppsService)
+        IInstalledAppsService installedAppsService,
+        ILogService? logService = null)
     {
         _catalogService = catalogService;
         _releaseService = releaseService;
@@ -30,6 +32,7 @@ public sealed partial class MainViewModel : ObservableObject
         _downloadService = downloadService;
         _installerService = installerService;
         _installedAppsService = installedAppsService;
+        _logService = logService;
     }
 
     public ObservableCollection<DownloadItem> DownloadQueue => _downloadService.Queue;
@@ -37,7 +40,9 @@ public sealed partial class MainViewModel : ObservableObject
     public ObservableCollection<UpdateItem> AvailableUpdates { get; } = [];
 
     [ObservableProperty] private string _appTitle = "Orion Store";
-    [ObservableProperty] private bool _isLoading;
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(LoadCatalogCommand))]
+    private bool _isLoading;
     [ObservableProperty] private bool _isOffline;
     [ObservableProperty] private bool _isRateLimited;
     [ObservableProperty] private bool _isMaintenanceMode;
@@ -83,43 +88,38 @@ public sealed partial class MainViewModel : ObservableObject
 
     partial void OnErrorMessageChanged(string? value) => OnPropertyChanged(nameof(HasError));
 
-    [RelayCommand]
+    private bool CanLoadCatalog() => !IsLoading;
+
+    [RelayCommand(CanExecute = nameof(CanLoadCatalog))]
     public async Task LoadCatalogAsync()
     {
+        if (IsLoading) return;
         IsLoading = true;
         ErrorMessage = null;
-        IsOffline = false;
         IsRateLimited = false;
 
         try
         {
-            var result = await _catalogService.LoadCatalogAsync();
-            Config = result.Config;
-            IsOffline = result.IsFromCache;
-            IsMaintenanceMode = result.Config?.MaintenanceMode ?? false;
-            CatalogSource = result.SourceName;
+            // 1. Show cached catalog immediately if available
+            var cached = await _catalogService.LoadCachedCatalogAsync();
+            if (cached != null && cached.Apps.Count > 0)
+            {
+                ApplyCatalogResult(cached);
+            }
 
-            if (!string.IsNullOrWhiteSpace(result.ErrorMessage) && result.Apps.Count == 0)
+            // 2. Refresh from remote in background
+            var result = await _catalogService.LoadCatalogAsync();
+            if (result.Apps.Count > 0)
+            {
+                ApplyCatalogResult(result);
+            }
+            else if (AllApps.Count == 0 && !string.IsNullOrWhiteSpace(result.ErrorMessage))
             {
                 ErrorMessage = result.ErrorMessage;
+                IsOffline = result.IsFromCache;
+                CatalogSource = result.SourceName;
             }
 
-            AllApps.Clear();
-            Categories.Clear();
-            Categories.Add("All");
-            var catSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-            foreach (var app in result.Apps)
-            {
-                AllApps.Add(app);
-                if (!string.IsNullOrWhiteSpace(app.Category) && catSet.Add(app.Category))
-                {
-                    Categories.Add(app.Category);
-                }
-            }
-
-            PopulateDiscoverCollections();
-            ApplyBrowseFilters();
             await RefreshInstalledAndUpdatesAsync();
 
             var token = _credentialService.GetGitHubToken();
@@ -130,13 +130,50 @@ public sealed partial class MainViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            ErrorMessage = ex.Message;
+            _logService?.LogError("Unhandled error in LoadCatalogAsync", ex);
+            if (AllApps.Count == 0)
+            {
+                ErrorMessage = "Couldn't load the catalog. Check your connection.";
+            }
         }
         finally
         {
             IsLoading = false;
             OnPropertyChanged(nameof(HasNoResults));
         }
+    }
+
+    private void ApplyCatalogResult(CatalogLoadResult result)
+    {
+        Config = result.Config;
+        IsOffline = result.IsFromCache;
+        IsMaintenanceMode = result.Config?.MaintenanceMode ?? false;
+        CatalogSource = result.SourceName;
+        ErrorMessage = null;
+
+        AllApps.Clear();
+        Categories.Clear();
+        Categories.Add("All");
+        var catSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var app in result.Apps)
+        {
+            AllApps.Add(app);
+            if (!string.IsNullOrWhiteSpace(app.Category) && catSet.Add(app.Category))
+            {
+                Categories.Add(app.Category);
+            }
+        }
+
+        PopulateDiscoverCollections();
+        ApplyBrowseFilters();
+    }
+
+    public async Task<ReleaseFetchResult> LoadAppReleasesAsync(AppItem app, CancellationToken ct = default)
+    {
+        var res = await _releaseService.FetchReleasesAsync(app, ct);
+        if (res.IsRateLimited) IsRateLimited = true;
+        return res;
     }
 
     private void PopulateDiscoverCollections()

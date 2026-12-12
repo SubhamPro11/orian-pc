@@ -22,6 +22,7 @@ public sealed class ReleaseService : IReleaseService
 {
     private readonly HttpClient _http;
     private readonly ICredentialService _credentials;
+    private readonly SemaphoreSlim _concurrencyGate = new(3, 3);
 
     public ReleaseService(HttpClient http, ICredentialService credentials)
     {
@@ -31,13 +32,28 @@ public sealed class ReleaseService : IReleaseService
 
     public async Task<ReleaseFetchResult> FetchReleasesAsync(AppItem app, CancellationToken ct = default)
     {
-        return app.SourceProvider switch
+        await _concurrencyGate.WaitAsync(ct);
+        try
         {
-            SourceProvider.GitHub => await FetchGitHubReleasesAsync(app, ct),
-            SourceProvider.GitLab => await FetchGitLabReleasesAsync(app, ct),
-            SourceProvider.Codeberg => await FetchCodebergReleasesAsync(app, ct),
-            _ => new ReleaseFetchResult()
-        };
+            using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            timeoutCts.CancelAfter(TimeSpan.FromSeconds(10));
+
+            return app.SourceProvider switch
+            {
+                SourceProvider.GitHub => await FetchGitHubReleasesAsync(app, timeoutCts.Token),
+                SourceProvider.GitLab => await FetchGitLabReleasesAsync(app, timeoutCts.Token),
+                SourceProvider.Codeberg => await FetchCodebergReleasesAsync(app, timeoutCts.Token),
+                _ => new ReleaseFetchResult()
+            };
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            return new ReleaseFetchResult { ErrorMessage = "Release request timed out." };
+        }
+        finally
+        {
+            _concurrencyGate.Release();
+        }
     }
 
     public async Task<RateLimitInfo?> GetGitHubRateLimitAsync(CancellationToken ct = default)

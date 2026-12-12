@@ -163,7 +163,7 @@ public class ReleaseAndCacheTests
                 """[{"id":"cached-app","name":"Cached App","platform":"PC"}]""");
 
             using var http = new HttpClient(new AlwaysFailHandler());
-            var service = new CatalogService(http, tempDir);
+            var service = new CatalogService(http, null, tempDir);
 
             var result = await service.LoadCatalogAsync();
 
@@ -177,9 +177,81 @@ public class ReleaseAndCacheTests
         }
     }
 
+    [Fact]
+    public async Task CatalogService_TimeoutOnPrimary_FallsBackToMirrorInsteadOfThrowing()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), "OrionStoreTimeout_" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            using var http = new HttpClient(new TimeoutPrimarySuccessMirrorHandler());
+            var log = new FileLogService(tempDir);
+            var service = new CatalogService(http, log, tempDir);
+
+            var result = await service.LoadCatalogAsync();
+
+            Assert.False(result.IsFromCache);
+            Assert.Equal("jsDelivr", result.SourceName);
+            Assert.Single(result.Apps);
+            Assert.Equal("mirror-app", result.Apps[0].Id);
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir)) Directory.Delete(tempDir, true);
+        }
+    }
+
+    [Fact]
+    public async Task CatalogService_BadJsonAndOffline_ReturnsPlainErrorMessageAndLogsTechnicalDetails()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), "OrionStoreBadJson_" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            using var http = new HttpClient(new BadJsonHandler());
+            var log = new FileLogService(tempDir);
+            var service = new CatalogService(http, log, tempDir);
+
+            var result = await service.LoadCatalogAsync();
+
+            Assert.Empty(result.Apps);
+            Assert.Equal("Couldn't load the catalog. Check your connection.", result.ErrorMessage);
+            Assert.True(File.Exists(Path.Combine(tempDir, "orion.log")));
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir)) Directory.Delete(tempDir, true);
+        }
+    }
+
     private sealed class AlwaysFailHandler : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
             => Task.FromResult(new HttpResponseMessage(HttpStatusCode.ServiceUnavailable));
+    }
+
+    private sealed class TimeoutPrimarySuccessMirrorHandler : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var url = request.RequestUri!.ToString();
+            if (url.Contains("raw.githubusercontent.com", StringComparison.OrdinalIgnoreCase))
+            {
+                // Simulate HttpClient.Timeout firing (TaskCanceledException when caller token is not canceled)
+                throw new TaskCanceledException("The request was canceled due to the configured HttpClient.Timeout.");
+            }
+            if (url.Contains("cdn.jsdelivr.net", StringComparison.OrdinalIgnoreCase))
+            {
+                var body = url.EndsWith("config.json", StringComparison.OrdinalIgnoreCase)
+                    ? """{"appsJsonUrl":"https://cdn.jsdelivr.net/gh/RookieEnough/Orion-Data@main/apps.json"}"""
+                    : """[{"id":"mirror-app","name":"Mirror App","platform":"PC"}]""";
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body) });
+            }
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
+        }
+    }
+
+    private sealed class BadJsonHandler : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+            => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("{ invalid json") });
     }
 }

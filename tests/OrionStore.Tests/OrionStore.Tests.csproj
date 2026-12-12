@@ -21,6 +21,7 @@
   <ItemGroup>
     <Compile Include="..\..\src\OrionStore\Models\*.cs" Link="Models\%(Filename)%(Extension)" />
     <Compile Include="..\..\src\OrionStore\Services\CatalogParser.cs" Link="Services\CatalogParser.cs" />
+    <Compile Include="..\..\src\OrionStore\Services\LogService.cs" Link="Services\LogService.cs" />
     <Compile Include="..\..\src\OrionStore\Services\VersionService.cs" Link="Services\VersionService.cs" />
     <Compile Include="..\..\src\OrionStore\Services\CredentialService.cs" Link="Services\CredentialService.cs" />
     <Compile Include="..\..\src\OrionStore\Services\CatalogService.cs" Link="Services\CatalogService.cs" />
