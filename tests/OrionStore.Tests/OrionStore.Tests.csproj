@@ -32,5 +32,9 @@
     <Compile Include="..\..\src\OrionStore\Services\InstalledAppsService.cs" Link="Services\InstalledAppsService.cs" />
     <Compile Include="..\..\src\OrionStore\Services\IconService.cs" Link="Services\IconService.cs" />
     <Compile Include="..\..\src\OrionStore\Services\WinGetHelpers.cs" Link="Services\WinGetHelpers.cs" />
+    <Compile Include="..\..\src\OrionStore\Services\CatalogSignatureService.cs" Link="Services\CatalogSignatureService.cs" />
+    <Compile Include="..\..\src\OrionStore\Services\GitHubAuthService.cs" Link="Services\GitHubAuthService.cs" />
+    <Compile Include="..\..\src\OrionStore\Services\AdminPublishService.cs" Link="Services\AdminPublishService.cs" />
+    <Compile Include="..\..\src\OrionStore\Services\SelfUpdateService.cs" Link="Services\SelfUpdateService.cs" />
   </ItemGroup>
 </Project>

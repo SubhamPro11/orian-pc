@@ -40,6 +40,19 @@
                 </StackPanel>
             </Border>
 
+            <!-- Store Self-Update -->
+            <Border Style="{StaticResource OrionCardStyle}">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="Orion Store Updates" Style="{StaticResource OrionSectionTitleStyle}" />
+                    <TextBlock Text="Checks GitHub Releases (SubhamPro11/orian-pc) and verifies ECDSA-signed SHA-256 checksums before prompting to install."
+                               Foreground="{ThemeResource OrionTextSecondaryBrush}" TextWrapping="Wrap" />
+                    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <Button Content="Check for Store Update" Style="{ThemeResource AccentButtonStyle}" CornerRadius="4" Click="OnCheckStoreUpdateClicked" />
+                        <TextBlock x:Name="SelfUpdateStatusText" Text="" Style="{StaticResource OrionMonoMetaStyle}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
             <!-- About -->
             <Border Style="{StaticResource OrionCardStyle}">
                 <StackPanel Spacing="6">

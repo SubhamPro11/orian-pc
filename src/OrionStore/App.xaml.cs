@@ -49,10 +49,17 @@ public partial class App : Application
             return new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(20) };
         });
         services.AddSingleton<ICredentialService, CredentialService>();
+        services.AddSingleton<ICatalogSignatureService>(_ => new CatalogSignatureService());
         services.AddSingleton<ICatalogService>(sp =>
-            new CatalogService(sp.GetRequiredService<HttpClient>(), sp.GetRequiredService<ILogService>()));
+            new CatalogService(
+                sp.GetRequiredService<HttpClient>(),
+                sp.GetRequiredService<ILogService>(),
+                signatureService: sp.GetRequiredService<ICatalogSignatureService>()));
         services.AddSingleton<IIconService>(sp =>
             new IconService(sp.GetRequiredService<HttpClient>(), sp.GetRequiredService<ILogService>()));
+        services.AddSingleton<IGitHubAuthService, GitHubAuthService>();
+        services.AddSingleton<IAdminPublishService, AdminPublishService>();
+        services.AddSingleton<ISelfUpdateService, SelfUpdateService>();
         services.AddSingleton<IReleaseService, ReleaseService>();
         services.AddSingleton<IDownloadService, DownloadService>();
         services.AddSingleton<IInstallerService, InstallerService>();
