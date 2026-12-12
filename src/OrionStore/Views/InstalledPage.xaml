@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="OrionStore.Views.InstalledPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Background="Transparent">
+
+    <Grid RowDefinitions="Auto,*" Padding="24,20" RowSpacing="16">
+        <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+            <StackPanel Spacing="4">
+                <TextBlock Text="Installed" Style="{StaticResource OrionPageTitleStyle}" />
+                <TextBlock Text="Multi-select installed PC applications for batch uninstall." Foreground="{ThemeResource OrionTextSecondaryBrush}" />
+            </StackPanel>
+            <Button Grid.Column="1" Content="Uninstall selected" CornerRadius="4" IsEnabled="False" />
+        </Grid>
+
+        <Border Grid.Row="1" Style="{StaticResource OrionCardStyle}" VerticalAlignment="Top">
+            <StackPanel Spacing="6">
+                <TextBlock Text="No installed apps scanned yet" FontWeight="SemiBold" Foreground="{ThemeResource OrionTextPrimaryBrush}" />
+                <TextBlock Text="Windows Registry, MSIX, and portable app detection will be wired in Section 5." Style="{StaticResource OrionMonoMetaStyle}" />
+            </StackPanel>
+        </Border>
+    </Grid>
+</Page>

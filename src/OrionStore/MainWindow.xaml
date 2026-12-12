@@ -9,11 +9,114 @@
         <MicaBackdrop />
     </Window.SystemBackdrop>
 
-    <Grid Padding="24">
-        <TextBlock Text="{x:Bind ViewModel.AppTitle}"
-                   FontSize="20"
-                   FontWeight="SemiBold"
-                   VerticalAlignment="Center"
-                   HorizontalAlignment="Center" />
+    <Grid x:Name="RootGrid" RequestedTheme="Dark" Background="{ThemeResource OrionMicaBaseBrush}">
+        <Grid.KeyboardAccelerators>
+            <KeyboardAccelerator Key="K" Modifiers="Control" Invoked="OnFocusSearchAccelerator" />
+        </Grid.KeyboardAccelerators>
+
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Custom Title Bar (48px) with Centered Search -->
+        <Border x:Name="AppTitleBar"
+                Background="{ThemeResource OrionMicaBaseBrush}"
+                BorderBrush="{ThemeResource OrionDividerBrush}"
+                BorderThickness="0,0,0,1"
+                Height="48"
+                Padding="16,0">
+            <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
+                <!-- Left: Logo + Brand -->
+                <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                    <Border Width="20" Height="20" CornerRadius="4" Background="{ThemeResource OrionAccentBrush}">
+                        <TextBlock Text="O" FontSize="12" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <TextBlock Text="Orion Store" FontSize="13" FontWeight="SemiBold" Foreground="{ThemeResource OrionTextPrimaryBrush}" VerticalAlignment="Center" />
+                </StackPanel>
+
+                <!-- Center: AutoSuggestBox (Ctrl+K) -->
+                <Grid Grid.Column="1" HorizontalAlignment="Center" Width="440" VerticalAlignment="Center">
+                    <AutoSuggestBox x:Name="TitleSearchBox"
+                                    QueryIcon="Find"
+                                    PlaceholderText="Search GitHub, GitLab, Codeberg releases... (Ctrl+K)"
+                                    Text="{x:Bind ViewModel.SearchQuery, Mode=TwoWay}"
+                                    QuerySubmitted="OnSearchQuerySubmitted"
+                                    CornerRadius="4"
+                                    Height="32" />
+                </Grid>
+
+                <!-- Right: Spacer for Windows caption buttons -->
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" Margin="0,0,140,0" VerticalAlignment="Center">
+                    <Border Style="{StaticResource OrionTagStyle}">
+                        <TextBlock Text="{x:Bind ViewModel.CatalogSource, Mode=OneWay}" Style="{StaticResource OrionMonoMetaStyle}" FontSize="10" />
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- NavigationView Shell -->
+        <NavigationView
+            x:Name="RootNavView"
+            Grid.Row="1"
+            PaneDisplayMode="Left"
+            OpenPaneLength="216"
+            CompactPaneLength="48"
+            IsBackButtonVisible="Collapsed"
+            IsSettingsVisible="False"
+            Background="Transparent"
+            SelectionChanged="OnNavSelectionChanged">
+
+            <NavigationView.MenuItems>
+                <NavigationViewItem Content="Discover" Tag="Discover">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE80F;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem Content="Browse" Tag="Browse">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE71D;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem Content="Updates" Tag="Updates">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE777;" />
+                    </NavigationViewItem.Icon>
+                    <NavigationViewItem.InfoBadge>
+                        <InfoBadge x:Name="UpdatesBadge" Value="0" Visibility="Collapsed" />
+                    </NavigationViewItem.InfoBadge>
+                </NavigationViewItem>
+                <NavigationViewItem Content="Installed" Tag="Installed">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE74C;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem Content="Downloads" Tag="Downloads">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE896;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem Content="Submit" Tag="Submit">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE710;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+            </NavigationView.MenuItems>
+
+            <NavigationView.FooterMenuItems>
+                <NavigationViewItem Content="Settings" Tag="Settings">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE713;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+            </NavigationView.FooterMenuItems>
+
+            <Border Background="{ThemeResource OrionCanvasBrush}"
+                    BorderBrush="{ThemeResource OrionDividerBrush}"
+                    BorderThickness="1,0,0,0"
+                    CornerRadius="8,0,0,0">
+                <Frame x:Name="ContentFrame" />
+            </Border>
+        </NavigationView>
     </Grid>
 </Window>

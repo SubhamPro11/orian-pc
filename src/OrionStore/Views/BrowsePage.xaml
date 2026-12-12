@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="OrionStore.Views.BrowsePage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:models="using:OrionStore.Models"
+    Background="Transparent">
+
+    <Grid RowDefinitions="Auto,*" Padding="24,20" RowSpacing="16">
+        <!-- Header & Filters -->
+        <StackPanel Spacing="12">
+            <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                <TextBlock Text="Browse Catalog" Style="{StaticResource OrionPageTitleStyle}" />
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                    <Button Content="PC" Tag="PC" CornerRadius="4" Click="OnPlatformTabClicked" />
+                    <Button Content="Android" Tag="Android" CornerRadius="4" Click="OnPlatformTabClicked" />
+                    <Button Content="TV" Tag="TV" CornerRadius="4" Click="OnPlatformTabClicked" />
+                </StackPanel>
+            </Grid>
+
+            <StackPanel Orientation="Horizontal" Spacing="12">
+                <ComboBox Header="Category" ItemsSource="{x:Bind ViewModel.Categories, Mode=OneWay}"
+                          SelectedValue="{x:Bind ViewModel.SelectedCategory, Mode=TwoWay}" Width="180" CornerRadius="4" />
+                <ComboBox Header="Source" SelectedValue="{x:Bind ViewModel.SelectedSourceFilter, Mode=TwoWay}" Width="160" CornerRadius="4">
+                    <x:String>All</x:String>
+                    <x:String>GitHub</x:String>
+                    <x:String>GitLab</x:String>
+                    <x:String>Codeberg</x:String>
+                </ComboBox>
+                <ToggleButton Content="List View" VerticalAlignment="Bottom" CornerRadius="4"
+                              IsChecked="{x:Bind ViewModel.IsListView, Mode=TwoWay}" />
+            </StackPanel>
+        </StackPanel>
+
+        <!-- No Results Empty State -->
+        <Border Grid.Row="1" Style="{StaticResource OrionCardStyle}" VerticalAlignment="Top"
+                Visibility="{x:Bind ViewModel.HasNoResults, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+            <StackPanel Spacing="8" HorizontalAlignment="Center" Padding="16">
+                <TextBlock Text="0 RESULTS" Style="{StaticResource OrionMonoMetaStyle}" HorizontalAlignment="Center" />
+                <TextBlock Text="No matching releases found" FontSize="16" FontWeight="SemiBold" Foreground="{ThemeResource OrionTextPrimaryBrush}" HorizontalAlignment="Center" />
+                <TextBlock Text="Check your search query or clear active platform/source filters." FontSize="13" Foreground="{ThemeResource OrionTextSecondaryBrush}" HorizontalAlignment="Center" />
+            </StackPanel>
+        </Border>
+
+        <!-- Results Grid -->
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <GridView ItemsSource="{x:Bind ViewModel.FilteredApps, Mode=OneWay}"
+                      SelectionMode="None"
+                      IsItemClickEnabled="True"
+                      ItemClick="OnAppClicked">
+                <GridView.ItemTemplate>
+                    <DataTemplate x:DataType="models:AppItem">
+                        <Border Width="310" Padding="12" Margin="0,0,12,12" CornerRadius="8"
+                                Background="{ThemeResource OrionSurfaceBrush}"
+                                BorderBrush="{ThemeResource OrionBorderBrush}" BorderThickness="1">
+                            <StackPanel Spacing="6">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBlock Text="{x:Bind Name}" FontSize="14" FontWeight="SemiBold" Foreground="{ThemeResource OrionTextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
+                                    <Border Grid.Column="1" Style="{StaticResource OrionTagStyle}">
+                                        <TextBlock Text="{x:Bind Platform}" Style="{StaticResource OrionMonoMetaStyle}" FontSize="10" />
+                                    </Border>
+                                </Grid>
+                                <TextBlock Text="{x:Bind Author}" FontSize="12" Foreground="{ThemeResource OrionTextSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                    <TextBlock Text="{x:Bind SourceProvider}" Style="{StaticResource OrionMonoMetaStyle}" />
+                                    <TextBlock Text="·" Style="{StaticResource OrionMonoMetaStyle}" />
+                                    <TextBlock Text="{x:Bind Version}" Style="{StaticResource OrionMonoMetaStyle}" />
+                                    <TextBlock Text="·" Style="{StaticResource OrionMonoMetaStyle}" />
+                                    <TextBlock Text="{x:Bind Size}" Style="{StaticResource OrionMonoMetaStyle}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </GridView.ItemTemplate>
+            </GridView>
+        </ScrollViewer>
+    </Grid>
+</Page>

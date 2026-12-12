@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="OrionStore.Views.AppDetailPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Background="Transparent">
+
+    <ScrollViewer Padding="24,20" VerticalScrollBarVisibility="Auto">
+        <StackPanel Spacing="16" MaxWidth="1000" HorizontalAlignment="Left">
+            <Button Content="← Back" CornerRadius="4" Click="OnBackClicked" />
+
+            <!-- Header Card -->
+            <Border Style="{StaticResource OrionCardStyle}">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16" VerticalAlignment="Center">
+                    <StackPanel Spacing="6">
+                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <TextBlock Text="{x:Bind CurrentApp.Name, Mode=OneWay}" FontSize="20" FontWeight="Bold" Foreground="{ThemeResource OrionTextPrimaryBrush}" />
+                            <Border Style="{StaticResource OrionTagStyle}">
+                                <TextBlock Text="{x:Bind CurrentApp.Platform, Mode=OneWay}" Style="{StaticResource OrionMonoMetaStyle}" FontSize="10" />
+                            </Border>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <TextBlock Text="{x:Bind CurrentApp.SourceProvider, Mode=OneWay}" Style="{StaticResource OrionMonoMetaStyle}" />
+                            <TextBlock Text="·" Style="{StaticResource OrionMonoMetaStyle}" />
+                            <TextBlock Text="{x:Bind CurrentApp.Author, Mode=OneWay}" Style="{StaticResource OrionMonoMetaStyle}" />
+                            <TextBlock Text="·" Style="{StaticResource OrionMonoMetaStyle}" />
+                            <TextBlock Text="{x:Bind CurrentApp.Version, Mode=OneWay}" Style="{StaticResource OrionMonoMetaStyle}" />
+                            <TextBlock Text="·" Style="{StaticResource OrionMonoMetaStyle}" />
+                            <TextBlock Text="{x:Bind CurrentApp.Size, Mode=OneWay}" Style="{StaticResource OrionMonoMetaStyle}" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,4,0,0">
+                            <ComboBox Width="130" SelectedIndex="0" CornerRadius="4">
+                                <x:String>Stable</x:String>
+                                <x:String>Beta</x:String>
+                                <x:String>Nightly</x:String>
+                            </ComboBox>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <!-- PC Install Action -->
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center"
+                                Visibility="{x:Bind CurrentApp.IsPcApp, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <Button Content="Install" Style="{ThemeResource AccentButtonStyle}" CornerRadius="4" />
+                        <Button Content="Copy link" CornerRadius="4" Click="OnCopyLinkClicked" />
+                    </StackPanel>
+
+                    <!-- Non-PC Device-Only Banner -->
+                    <Border Grid.Column="1"
+                            Visibility="{x:Bind CurrentApp.IsPcApp, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Inverse}"
+                            Background="{ThemeResource OrionWarningSoftBrush}"
+                            BorderBrush="{ThemeResource OrionWarningBrush}"
+                            BorderThickness="1"
+                            CornerRadius="4"
+                            Padding="12">
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="{x:Bind DeviceSwitchMessage, Mode=OneWay}" FontWeight="SemiBold" Foreground="{ThemeResource OrionWarningBrush}" />
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Border Width="44" Height="44" CornerRadius="4" Background="White">
+                                    <TextBlock Text="QR" Foreground="Black" FontFamily="{StaticResource OrionMonoFont}" FontSize="11" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                                <Button Content="Copy link" CornerRadius="4" Click="OnCopyLinkClicked" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </Border>
+
+            <!-- Inspectable Metadata & Description -->
+            <Grid ColumnDefinitions="*,320" ColumnSpacing="16">
+                <Border Style="{StaticResource OrionCardStyle}">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="About &amp; What's New" Style="{StaticResource OrionSectionTitleStyle}" />
+                        <TextBlock Text="{x:Bind CurrentApp.Description, Mode=OneWay}" TextWrapping="Wrap" Foreground="{ThemeResource OrionTextSecondaryBrush}" />
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="1" Style="{StaticResource OrionCardStyle}">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="Inspectable Metadata" Style="{StaticResource OrionSectionTitleStyle}" />
+                        <TextBlock Text="{x:Bind CurrentApp.RepoUrl, Mode=OneWay}" Style="{StaticResource OrionMonoMetaStyle}" TextWrapping="Wrap" />
+                        <TextBlock Text="{x:Bind CurrentApp.Version, Mode=OneWay}" Style="{StaticResource OrionMonoMetaStyle}" />
+                        <TextBlock Text="{x:Bind CurrentApp.Size, Mode=OneWay}" Style="{StaticResource OrionMonoMetaStyle}" />
+                        <TextBlock Text="VirusTotal: Not scanned yet" Style="{StaticResource OrionMonoMetaStyle}" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="OrionStore.Views.DownloadsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Background="Transparent">
+
+    <Grid RowDefinitions="Auto,*" Padding="24,20" RowSpacing="16">
+        <StackPanel Spacing="4">
+            <TextBlock Text="Downloads" Style="{StaticResource OrionPageTitleStyle}" />
+            <TextBlock Text="Queue, progress, pause, cancel, retry, and checksum verification." Foreground="{ThemeResource OrionTextSecondaryBrush}" />
+        </StackPanel>
+
+        <Border Grid.Row="1" Style="{StaticResource OrionCardStyle}" VerticalAlignment="Top">
+            <StackPanel Spacing="6">
+                <TextBlock Text="Download queue is empty" FontWeight="SemiBold" Foreground="{ThemeResource OrionTextPrimaryBrush}" />
+                <TextBlock Text="Queued, downloading, paused, verifying, installing, and failed states will be wired in Section 5." Style="{StaticResource OrionMonoMetaStyle}" />
+            </StackPanel>
+        </Border>
+    </Grid>
+</Page>
