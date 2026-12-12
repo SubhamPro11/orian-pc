@@ -11,11 +11,7 @@
     <MediaTemplate EmbedCab="yes" />
 
     <StandardDirectory Id="ProgramFiles6432Folder">
-      <Directory Id="INSTALLFOLDER" Name="Orion Store">
-        <Component Id="MainFiles" Guid="*">
-          <Files Include="$(var.PublishDir)\**" />
-        </Component>
-      </Directory>
+      <Directory Id="INSTALLFOLDER" Name="Orion Store" />
     </StandardDirectory>
 
     <StandardDirectory Id="ProgramMenuFolder">
@@ -34,7 +30,7 @@
     </StandardDirectory>
 
     <Feature Id="ProductFeature" Title="Orion Store" Level="1">
-      <ComponentRef Id="MainFiles" />
+      <Files Directory="INSTALLFOLDER" Include="$(var.PublishDir)\**" />
       <ComponentRef Id="StartMenuShortcut" />
     </Feature>
   </Package>

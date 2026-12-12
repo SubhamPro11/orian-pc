@@ -73,7 +73,7 @@ jobs:
       - name: Install WiX 5.0.2 & build MSI (${{ matrix.arch }})
         shell: pwsh
         run: |
-          dotnet tool install --global wix --version 5.0.2
+          dotnet tool update --global wix --version 5.0.2
           wix build installer/Package.wxs `
             -arch ${{ matrix.arch }} `
             -d AppVersion=${{ steps.ver.outputs.version }} `
