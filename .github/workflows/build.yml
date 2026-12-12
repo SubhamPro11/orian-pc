@@ -12,6 +12,8 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
     strategy:
       fail-fast: false
       matrix:
@@ -88,7 +90,7 @@ jobs:
 
   release:
     needs: build
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: success()
     runs-on: ubuntu-latest
     steps:
       - name: Download all artifacts
@@ -100,6 +102,9 @@ jobs:
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('v{0}', needs.build.outputs.version) }}
+          name: Orion Store v${{ needs.build.outputs.version }}
+          prerelease: ${{ !startsWith(github.ref, 'refs/tags/v') }}
           files: artifacts/*
           generate_release_notes: true
         env:
