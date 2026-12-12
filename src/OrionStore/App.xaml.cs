@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
+using OrionStore.Services;
 using OrionStore.ViewModels;
 
 namespace OrionStore;
@@ -19,6 +20,10 @@ public partial class App : Application
     private static IServiceProvider ConfigureServices()
     {
         var services = new ServiceCollection();
+        services.AddSingleton(_ => new HttpClient { Timeout = TimeSpan.FromSeconds(15) });
+        services.AddSingleton<ICredentialService, CredentialService>();
+        services.AddSingleton<ICatalogService, CatalogService>();
+        services.AddSingleton<IReleaseService, ReleaseService>();
         services.AddSingleton<MainViewModel>();
         return services.BuildServiceProvider();
     }
