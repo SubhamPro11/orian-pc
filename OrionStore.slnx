@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/OrionStore/OrionStore.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/OrionStore.Tests/OrionStore.Tests.csproj" />
+  </Folder>
+</Solution>
