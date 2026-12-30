@@ -25,6 +25,14 @@ public sealed partial class UpdatesPage : Page
         }
     }
 
+    private void OnIgnoreOneClicked(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button b && b.Tag is UpdateItem upd)
+        {
+            ViewModel.IgnoreUpdate(upd);
+        }
+    }
+
     private async void OnUpdateAllClicked(object sender, RoutedEventArgs e)
     {
         foreach (var upd in ViewModel.AvailableUpdates.ToList())

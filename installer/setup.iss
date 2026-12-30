@@ -47,3 +47,6 @@ Name: "{autodesktop}\Orion Store"; Filename: "{app}\OrionStore.exe"; IconFilenam
 
 [Run]
 Filename: "{app}\OrionStore.exe"; Description: "{cm:LaunchProgram,Orion Store}"; Flags: nowait postinstall skipifsilent
+
+[UninstallRun]
+Filename: "schtasks.exe"; Parameters: "/Delete /TN ""OrionStoreBackgroundUpdateCheck"" /F"; Flags: runhidden; RunOnceId: "RemoveOrionBgTask"

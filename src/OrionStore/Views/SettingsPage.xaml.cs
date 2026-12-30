@@ -54,6 +54,14 @@ public sealed partial class SettingsPage : Page
         }
     }
 
+    private void OnUnignoreClicked(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button b && b.Tag is string appId)
+        {
+            ViewModel.UnignoreUpdate(appId);
+        }
+    }
+
     private async void OnCheckStoreUpdateClicked(object sender, RoutedEventArgs e)
     {
         SelfUpdateStatusText.Text = "Checking GitHub Releases...";

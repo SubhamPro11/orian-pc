@@ -15,6 +15,8 @@ public sealed partial class MainViewModel : ObservableObject
     private readonly IDownloadService _downloadService;
     private readonly IInstallerService _installerService;
     private readonly IInstalledAppsService _installedAppsService;
+    private readonly IIgnoredUpdatesService? _ignoredUpdates;
+    private readonly IBackgroundTaskService? _backgroundTask;
     private readonly IWinGetService? _winGetService;
     private readonly ILogService? _logService;
     private readonly SemaphoreSlim _refreshUpdatesLock = new(1, 1);
@@ -28,6 +30,8 @@ public sealed partial class MainViewModel : ObservableObject
         IDownloadService downloadService,
         IInstallerService installerService,
         IInstalledAppsService installedAppsService,
+        IIgnoredUpdatesService? ignoredUpdates = null,
+        IBackgroundTaskService? backgroundTask = null,
         IWinGetService? winGetService = null,
         ILogService? logService = null)
     {
@@ -37,13 +41,85 @@ public sealed partial class MainViewModel : ObservableObject
         _downloadService = downloadService;
         _installerService = installerService;
         _installedAppsService = installedAppsService;
+        _ignoredUpdates = ignoredUpdates;
+        _backgroundTask = backgroundTask;
         _winGetService = winGetService;
         _logService = logService;
+
+        if (_backgroundTask != null)
+        {
+            _backgroundUpdatesEnabled = _backgroundTask.Settings.Enabled;
+            _backgroundIntervalHours = _backgroundTask.Settings.IntervalHours;
+            _quietHoursEnabled = _backgroundTask.Settings.QuietHoursEnabled;
+            _quietStartHour = _backgroundTask.Settings.QuietStartHour;
+            _quietEndHour = _backgroundTask.Settings.QuietEndHour;
+            _backgroundLastCheckedText = _backgroundTask.Settings.LastCheckedUtc is { } dt
+                ? $"Last checked: {dt.ToLocalTime():g}"
+                : "Last checked: Never";
+            _backgroundLastError = _backgroundTask.Settings.LastError ?? string.Empty;
+        }
+        RefreshIgnoredUpdatesList();
     }
 
     public ObservableCollection<DownloadItem> DownloadQueue => _downloadService.Queue;
     public ObservableCollection<InstalledAppInfo> InstalledApps { get; } = [];
     public ObservableCollection<UpdateItem> AvailableUpdates { get; } = [];
+    public ObservableCollection<IgnoredUpdateEntry> IgnoredUpdates { get; } = [];
+
+    [ObservableProperty] private bool _backgroundUpdatesEnabled;
+    [ObservableProperty] private int _backgroundIntervalHours = 12;
+    [ObservableProperty] private bool _quietHoursEnabled;
+    [ObservableProperty] private int _quietStartHour = 22;
+    [ObservableProperty] private int _quietEndHour = 7;
+    [ObservableProperty] private string _backgroundScheduleStatus = string.Empty;
+    [ObservableProperty] private string _backgroundLastCheckedText = "Last checked: Never";
+    [ObservableProperty] private string _backgroundLastError = string.Empty;
+
+    partial void OnBackgroundUpdatesEnabledChanged(bool value) => _ = SyncBackgroundScheduleAsync();
+    partial void OnBackgroundIntervalHoursChanged(int value) => _ = SyncBackgroundScheduleAsync();
+    partial void OnQuietHoursEnabledChanged(bool value) => _ = SyncBackgroundScheduleAsync();
+    partial void OnQuietStartHourChanged(int value) => _ = SyncBackgroundScheduleAsync();
+    partial void OnQuietEndHourChanged(int value) => _ = SyncBackgroundScheduleAsync();
+
+    private async Task SyncBackgroundScheduleAsync()
+    {
+        if (_backgroundTask == null) return;
+        _backgroundTask.SaveSettings(new BackgroundUpdateSettings
+        {
+            Enabled = BackgroundUpdatesEnabled,
+            IntervalHours = BackgroundIntervalHours,
+            QuietHoursEnabled = QuietHoursEnabled,
+            QuietStartHour = QuietStartHour,
+            QuietEndHour = QuietEndHour
+        });
+
+        var ok = await _backgroundTask.ApplyScheduleAsync();
+        BackgroundScheduleStatus = BackgroundUpdatesEnabled
+            ? (ok ? $"Scheduled every {BackgroundIntervalHours}h (Task Scheduler)" : "Could not create scheduled task")
+            : "Background schedule removed";
+    }
+
+    public void IgnoreUpdate(UpdateItem upd)
+    {
+        _ignoredUpdates?.IgnoreVersion(upd.CatalogApp.Id, upd.CatalogApp.Name, upd.AvailableVersion);
+        AvailableUpdates.Remove(upd);
+        UpdatesCount = AvailableUpdates.Count;
+        RefreshIgnoredUpdatesList();
+    }
+
+    public void UnignoreUpdate(string appId)
+    {
+        _ignoredUpdates?.Unignore(appId);
+        RefreshIgnoredUpdatesList();
+        _ = RefreshInstalledAndUpdatesAsync();
+    }
+
+    private void RefreshIgnoredUpdatesList()
+    {
+        IgnoredUpdates.Clear();
+        if (_ignoredUpdates == null) return;
+        foreach (var e in _ignoredUpdates.GetAll()) IgnoredUpdates.Add(e);
+    }
 
     [ObservableProperty] private string _appTitle = "Orion Store";
     [ObservableProperty]
@@ -563,7 +639,10 @@ public sealed partial class MainViewModel : ObservableObject
                 InstalledApps.Add(i);
 
             AvailableUpdates.Clear();
-            foreach (var u in updates) AvailableUpdates.Add(u);
+            var filteredUpdates = _ignoredUpdates != null
+                ? _ignoredUpdates.FilterUpdates(updates)
+                : updates;
+            foreach (var u in filteredUpdates) AvailableUpdates.Add(u);
             UpdatesCount = AvailableUpdates.Count;
 
             UpdatesStatusText = $"Checked {DateTime.Now:HH:mm} · {InstalledApps.Count} installed apps scanned, {UpdatesCount} update(s) available.";

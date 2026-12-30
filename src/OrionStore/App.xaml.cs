@@ -79,6 +79,9 @@ public partial class App : Application
                 authenticode: sp.GetRequiredService<IAuthenticodeService>(),
                 virusTotal: sp.GetRequiredService<IVirusTotalService>()));
         services.AddSingleton<IInstalledAppsService, InstalledAppsService>();
+        services.AddSingleton<IIgnoredUpdatesService>(_ => new IgnoredUpdatesService());
+        services.AddSingleton<IBackgroundTaskService>(sp =>
+            new BackgroundTaskService(log: sp.GetRequiredService<ILogService>()));
         services.AddSingleton<IWinGetService, WinGetService>();
         services.AddSingleton<MainViewModel>();
         return services.BuildServiceProvider();
@@ -88,6 +91,31 @@ public partial class App : Application
     {
         try
         {
+            var cliArgs = Environment.GetCommandLineArgs().Skip(1).ToArray();
+            if (cliArgs.Any(a => a.Equals("--background-check", StringComparison.OrdinalIgnoreCase)))
+            {
+                await RunHeadlessBackgroundCheckAsync();
+                Environment.Exit(0);
+                return;
+            }
+
+            try
+            {
+                var mgr = Microsoft.Windows.AppNotifications.AppNotificationManager.Default;
+                mgr.NotificationInvoked += (_, toastArgs) =>
+                {
+                    if (_window is MainWindow existingMw)
+                    {
+                        existingMw.DispatcherQueue.TryEnqueue(() => existingMw.OpenUpdatesFromNotification());
+                    }
+                };
+                mgr.Register();
+            }
+            catch
+            {
+                // Ignore if notification registration unavailable
+            }
+
             var mainInstance = Microsoft.Windows.AppLifecycle.AppInstance.FindOrRegisterForKey("OrionStoreMain");
             if (!mainInstance.IsCurrent)
             {
@@ -99,14 +127,22 @@ public partial class App : Application
 
             mainInstance.Activated += (_, activatedArgs) =>
             {
-                if (_window is MainWindow existingMw &&
-                    activatedArgs.Data is Windows.ApplicationModel.Activation.ILaunchActivatedEventArgs launchArgs &&
-                    !string.IsNullOrWhiteSpace(launchArgs.Arguments))
+                if (_window is MainWindow existingMw)
                 {
-                    var forwardedPath = ExtractFilePathFromArgs(launchArgs.Arguments);
-                    if (!string.IsNullOrWhiteSpace(forwardedPath))
+                    if (activatedArgs.Kind == Microsoft.Windows.AppLifecycle.ExtendedActivationKind.AppNotification)
                     {
-                        existingMw.DispatcherQueue.TryEnqueue(() => existingMw.HandleLocalInstallerFile(forwardedPath));
+                        existingMw.DispatcherQueue.TryEnqueue(() => existingMw.OpenUpdatesFromNotification());
+                        return;
+                    }
+
+                    if (activatedArgs.Data is Windows.ApplicationModel.Activation.ILaunchActivatedEventArgs launchArgs &&
+                        !string.IsNullOrWhiteSpace(launchArgs.Arguments))
+                    {
+                        var forwardedPath = ExtractFilePathFromArgs(launchArgs.Arguments);
+                        if (!string.IsNullOrWhiteSpace(forwardedPath))
+                        {
+                            existingMw.DispatcherQueue.TryEnqueue(() => existingMw.HandleLocalInstallerFile(forwardedPath));
+                        }
                     }
                 }
             };
@@ -115,8 +151,15 @@ public partial class App : Application
             _window = mw;
             _window.Activate();
 
-            var cliPath = Environment.GetCommandLineArgs().Skip(1)
-                .FirstOrDefault(a => !a.StartsWith("--", StringComparison.Ordinal) && File.Exists(a));
+            _ = Services.GetRequiredService<IBackgroundTaskService>().EnsurePathUpToDateOnStartupAsync();
+
+            if (!string.IsNullOrWhiteSpace(args.Arguments) &&
+                args.Arguments.Contains("open-updates", StringComparison.OrdinalIgnoreCase))
+            {
+                mw.DispatcherQueue.TryEnqueue(() => mw.OpenUpdatesFromNotification());
+            }
+
+            var cliPath = cliArgs.FirstOrDefault(a => !a.StartsWith("--", StringComparison.Ordinal) && File.Exists(a));
             if (!string.IsNullOrWhiteSpace(cliPath))
             {
                 mw.DispatcherQueue.TryEnqueue(() => mw.HandleLocalInstallerFile(cliPath));
@@ -126,6 +169,39 @@ public partial class App : Application
         {
             Services.GetService<ILogService>()?.LogError("OnLaunched failed", ex);
             throw;
+        }
+    }
+
+    private async Task RunHeadlessBackgroundCheckAsync()
+    {
+        try
+        {
+            var bg = Services.GetRequiredService<IBackgroundTaskService>();
+            var cat = Services.GetRequiredService<ICatalogService>();
+            var inst = Services.GetRequiredService<IInstalledAppsService>();
+            var ign = Services.GetRequiredService<IIgnoredUpdatesService>();
+            var rel = Services.GetRequiredService<IReleaseService>();
+            var cred = Services.GetRequiredService<ICredentialService>();
+            var http = Services.GetRequiredService<HttpClient>();
+
+            await bg.RunBackgroundCheckAsync(cat, inst, ign, rel, cred, http, count =>
+            {
+                try
+                {
+                    var mgr = Microsoft.Windows.AppNotifications.AppNotificationManager.Default;
+                    mgr.Register();
+                    var xml = $"<toast launch=\"action=open-updates\"><visual><binding template=\"ToastGeneric\"><text>Orion Store</text><text>{count} update(s) available</text></binding></visual></toast>";
+                    mgr.Show(new Microsoft.Windows.AppNotifications.AppNotification(xml));
+                }
+                catch
+                {
+                    // Ignore toast errors in headless mode
+                }
+            });
+        }
+        catch (Exception ex)
+        {
+            Services.GetService<ILogService>()?.LogError("Headless background check failed", ex);
         }
     }
 

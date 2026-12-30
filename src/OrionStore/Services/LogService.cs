@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+
 namespace OrionStore.Services;
 
 public interface ILogService
@@ -6,10 +8,13 @@ public interface ILogService
     void LogError(string message, Exception? ex = null);
 }
 
-public sealed class FileLogService : ILogService
+public sealed partial class FileLogService : ILogService
 {
     private readonly string _logPath;
     private readonly Lock _lock = new();
+
+    [GeneratedRegex(@"(ghp_[A-Za-z0-9_]+|github_pat_[A-Za-z0-9_]+|sk-[A-Za-z0-9_-]{8,}|AIza[A-Za-z0-9_-]{10,}|(?<=Bearer\s+)[A-Za-z0-9._-]+|(?<=x-apikey[:=]\s*)[A-Za-z0-9._-]+)", RegexOptions.IgnoreCase)]
+    private static partial Regex SecretPattern();
 
     public FileLogService(string? logDir = null)
     {
@@ -21,6 +26,9 @@ public sealed class FileLogService : ILogService
         _logPath = Path.Combine(dir, "orion.log");
     }
 
+    public static string RedactSecrets(string text) =>
+        string.IsNullOrEmpty(text) ? text : SecretPattern().Replace(text, "[REDACTED]");
+
     public void LogInfo(string message) => Write("INFO", message);
 
     public void LogError(string message, Exception? ex = null) =>
@@ -30,9 +38,10 @@ public sealed class FileLogService : ILogService
     {
         try
         {
+            var safeText = RedactSecrets(text);
             lock (_lock)
             {
-                File.AppendAllText(_logPath, $"{DateTimeOffset.UtcNow:O} [{level}] {text}{Environment.NewLine}");
+                File.AppendAllText(_logPath, $"{DateTimeOffset.UtcNow:O} [{level}] {safeText}{Environment.NewLine}");
             }
         }
         catch

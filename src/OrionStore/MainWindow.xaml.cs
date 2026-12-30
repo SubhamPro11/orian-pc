@@ -192,6 +192,11 @@ public sealed partial class MainWindow : Window
         }
     }
 
+    public void OpenUpdatesFromNotification()
+    {
+        NavigateByTag("Updates");
+    }
+
     public async void HandleLocalInstallerFile(string filePath)
     {
         if (string.IsNullOrWhiteSpace(filePath) || !File.Exists(filePath)) return;

@@ -70,7 +70,10 @@
                                         </Border>
                                     </StackPanel>
                                 </StackPanel>
-                                <Button Grid.Column="2" Content="Update" Style="{ThemeResource AccentButtonStyle}" CornerRadius="8" Padding="14,6" Click="OnUpdateOneClicked" Tag="{x:Bind}" />
+                                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+                                    <Button Content="Ignore" CornerRadius="8" Padding="12,6" Click="OnIgnoreOneClicked" Tag="{x:Bind}" />
+                                    <Button Content="Update" Style="{ThemeResource AccentButtonStyle}" CornerRadius="8" Padding="14,6" Click="OnUpdateOneClicked" Tag="{x:Bind}" />
+                                </StackPanel>
                             </Grid>
                         </Border>
                     </DataTemplate>

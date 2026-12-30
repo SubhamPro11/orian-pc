@@ -36,5 +36,17 @@
       <Files Directory="INSTALLFOLDER" Include="$(var.PublishDir)\**" />
       <ComponentRef Id="StartMenuShortcut" />
     </Feature>
+
+    <CustomAction
+        Id="RemoveBackgroundTask"
+        Directory="SystemFolder"
+        ExeCommand='schtasks.exe /Delete /TN "OrionStoreBackgroundUpdateCheck" /F'
+        Execute="deferred"
+        Impersonate="yes"
+        Return="ignore" />
+
+    <InstallExecuteSequence>
+      <Custom Action="RemoveBackgroundTask" Before="RemoveFiles" Condition='REMOVE="ALL"' />
+    </InstallExecuteSequence>
   </Package>
 </Wix>
