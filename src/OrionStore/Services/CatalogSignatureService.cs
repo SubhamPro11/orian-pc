@@ -8,7 +8,7 @@ namespace OrionStore.Services;
 public interface ICatalogSignatureService
 {
     CatalogVerifyResult VerifyCatalog(string appsJson, string configJson, string signatureManifestJson);
-    CatalogVerifyResult VerifyShard(string shardKey, string shardJson, string signatureManifestJson);
+    CatalogVerifyResult VerifySearchIndex(byte[] indexGzBytes, string signatureManifestJson);
     bool VerifyDetachedSignature(byte[] data, string base64Signature);
     long GetLastVerifiedRevision();
 }
@@ -152,15 +152,15 @@ public sealed class CatalogSignatureService : ICatalogSignatureService
         };
     }
 
-    public static string BuildShardCanonicalPayload(string shardKey, long revision, string publishedAt, string shardSha256)
-        => $"shard:{shardKey}|{revision}|{publishedAt}|{shardSha256}";
+    public static string BuildSearchIndexCanonicalPayload(long revision, string publishedAt, string indexSha256)
+        => $"search-index|{revision}|{publishedAt}|{indexSha256}";
 
-    public CatalogVerifyResult VerifyShard(string shardKey, string shardJson, string signatureManifestJson)
+    public CatalogVerifyResult VerifySearchIndex(byte[] indexGzBytes, string signatureManifestJson)
     {
-        if (string.IsNullOrWhiteSpace(shardKey))
-            return new CatalogVerifyResult { IsValid = false, Reason = "Missing shard key." };
+        if (indexGzBytes == null || indexGzBytes.Length == 0)
+            return new CatalogVerifyResult { IsValid = false, Reason = "Empty search index." };
         if (string.IsNullOrWhiteSpace(signatureManifestJson))
-            return new CatalogVerifyResult { IsValid = false, Reason = "Missing shard signature manifest." };
+            return new CatalogVerifyResult { IsValid = false, Reason = "Missing search index signature manifest." };
 
         CatalogSignatureManifest? manifest;
         try
@@ -171,35 +171,35 @@ public sealed class CatalogSignatureService : ICatalogSignatureService
         }
         catch (JsonException)
         {
-            return new CatalogVerifyResult { IsValid = false, Reason = "Malformed shard signature JSON." };
+            return new CatalogVerifyResult { IsValid = false, Reason = "Malformed search index signature JSON." };
         }
 
         if (manifest == null || manifest.Revision <= 0 || string.IsNullOrWhiteSpace(manifest.Signature))
-            return new CatalogVerifyResult { IsValid = false, Reason = "Incomplete shard signature manifest." };
+            return new CatalogVerifyResult { IsValid = false, Reason = "Incomplete search index signature manifest." };
 
-        var actualShardHash = ComputeSha256Hex(shardJson);
-        if (!string.Equals(actualShardHash, manifest.AppsSha256, StringComparison.OrdinalIgnoreCase))
+        var actualHash = Convert.ToHexString(SHA256.HashData(indexGzBytes)).ToLowerInvariant();
+        if (!string.Equals(actualHash, manifest.AppsSha256, StringComparison.OrdinalIgnoreCase))
         {
             return new CatalogVerifyResult
             {
                 IsValid = false,
                 Revision = manifest.Revision,
-                Reason = "Shard content hash does not match signed manifest."
+                Reason = "Search index hash does not match signed manifest."
             };
         }
 
-        var canonical = BuildShardCanonicalPayload(shardKey, manifest.Revision, manifest.PublishedAt, actualShardHash);
+        var canonical = BuildSearchIndexCanonicalPayload(manifest.Revision, manifest.PublishedAt, actualHash);
         if (!VerifyDetachedSignature(Encoding.UTF8.GetBytes(canonical), manifest.Signature))
         {
             return new CatalogVerifyResult
             {
                 IsValid = false,
                 Revision = manifest.Revision,
-                Reason = "ECDSA shard signature verification failed."
+                Reason = "ECDSA search index signature verification failed."
             };
         }
 
-        var revPath = PathSecurity.ResolveConfinedPath(_cacheDir, $"verified_shard_{PathSecurity.SanitizeFileName(shardKey)}_revision.txt");
+        var revPath = PathSecurity.ResolveConfinedPath(_cacheDir, "verified_search_index_revision.txt");
         long lastRevision = 0;
         try
         {
@@ -215,7 +215,7 @@ public sealed class CatalogSignatureService : ICatalogSignatureService
                 IsValid = false,
                 IsRollback = true,
                 Revision = manifest.Revision,
-                Reason = $"Rejected shard rollback: revision {manifest.Revision} is older than verified revision {lastRevision}."
+                Reason = $"Rejected search index rollback: revision {manifest.Revision} is older than verified revision {lastRevision}."
             };
         }
 

@@ -27,17 +27,21 @@ public class CatalogDepthTests
         return path;
     }
 
-    private static (ECDsa Key, string PublicKeyPem) CreateTestKeyPair()
+    private static byte[] CompressJson(string json)
     {
-        var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
-        var pubPem = ecdsa.ExportSubjectPublicKeyInfoPem();
-        return (ecdsa, pubPem);
+        using var ms = new MemoryStream();
+        using (var gz = new GZipStream(ms, CompressionLevel.Optimal, leaveOpen: true))
+        {
+            var bytes = Encoding.UTF8.GetBytes(json);
+            gz.Write(bytes, 0, bytes.Length);
+        }
+        return ms.ToArray();
     }
 
-    private static string SignShardManifest(ECDsa key, string shardKey, string shardJson, long revision, string publishedAt = "2026-12-30T10:00:00Z")
+    private static string SignSearchIndex(ECDsa key, byte[] gzBytes, long revision, string publishedAt = "2026-12-30T10:00:00Z")
     {
-        var hash = CatalogSignatureService.ComputeSha256Hex(shardJson);
-        var canonical = CatalogSignatureService.BuildShardCanonicalPayload(shardKey, revision, publishedAt, hash);
+        var hash = Convert.ToHexString(SHA256.HashData(gzBytes)).ToLowerInvariant();
+        var canonical = CatalogSignatureService.BuildSearchIndexCanonicalPayload(revision, publishedAt, hash);
         var sigBytes = key.SignData(Encoding.UTF8.GetBytes(canonical), HashAlgorithmName.SHA256, DSASignatureFormat.Rfc3279DerSequence);
         return JsonSerializer.Serialize(new CatalogSignatureManifest
         {
@@ -76,18 +80,10 @@ public class CatalogDepthTests
         Directory.CreateDirectory(tempAssetDir);
         try
         {
-            // Write an embedded snapshot with build date 2026-01-01
             var snapPath = Path.Combine(tempAssetDir, "local_apps.json.gz");
-            var snapJson = """[{"id":"snap-1","name":"SnapshotApp","platform":"pc","repoUrl":"https://github.com/a/b"}]""";
-            await using (var fs = File.Create(snapPath))
-            await using (var gz = new GZipStream(fs, CompressionLevel.Optimal))
-            {
-                var bytes = Encoding.UTF8.GetBytes(snapJson);
-                await gz.WriteAsync(bytes);
-            }
+            await File.WriteAllBytesAsync(snapPath, CompressJson("""[{"id":"snap-1","name":"SnapshotApp","platform":"pc","repoUrl":"https://github.com/a/b"}]"""));
             await File.WriteAllTextAsync(Path.Combine(tempAssetDir, "local_apps.meta.json"), """{"builtAtUtc":"2026-01-01T00:00:00Z"}""");
 
-            // Write a newer disk cache (2026-06-01)
             var cachePath = Path.Combine(tempCache, "cached_apps.json");
             await File.WriteAllTextAsync(cachePath, """[{"id":"cache-1","name":"CachedApp","platform":"pc","repoUrl":"https://github.com/a/b"}]""");
             File.SetLastWriteTimeUtc(cachePath, new DateTime(2026, 6, 1, 0, 0, 0, DateTimeKind.Utc));
@@ -109,116 +105,72 @@ public class CatalogDepthTests
     }
 
     [Fact]
-    public async Task LoadShardAsync_VerifiesSignature_CachesValid_AndServesOffline()
+    public async Task LoadSearchIndexAsync_VerifiesSignature_CachesDaily_AndRejectsTamperedOrRollback()
     {
-        var tempCache = Path.Combine(Path.GetTempPath(), $"orion-shard-valid-{Guid.NewGuid():N}");
+        var tempCache = Path.Combine(Path.GetTempPath(), $"orion-idx-sec-{Guid.NewGuid():N}");
         Directory.CreateDirectory(tempCache);
-        using var kp = CreateTestKeyPair().Key;
+        using var kp = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         var pubPem = kp.ExportSubjectPublicKeyInfoPem();
         try
         {
-            var shardJson = """
-            [
-              {
-                "id": "shard-app-1",
-                "name": "Zed Editor",
-                "author": "zed-industries",
-                "platform": "pc",
-                "repoUrl": "https://github.com/zed-industries/zed",
-                "version": "1.0.0"
-              }
-            ]
-            """;
-            var sigJson = SignShardManifest(kp, "z", shardJson, revision: 1);
+            var v2Gz = CompressJson("""[{"id":"idx-1","name":"ओरियन App","platform":"pc","repoUrl":"https://github.com/a/b","version":"2.0"}]""");
+            var v2Sig = SignSearchIndex(kp, v2Gz, revision: 2);
 
-            var failNetwork = false;
-            var http = new HttpClient(new StubHandler(req =>
-            {
-                if (failNetwork) throw new HttpRequestException("Offline");
-                if (req.RequestUri!.AbsolutePath.EndsWith("z.sig.json", StringComparison.Ordinal))
-                    return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(sigJson, Encoding.UTF8, "application/json") };
-                if (req.RequestUri!.AbsolutePath.EndsWith("z.json", StringComparison.Ordinal))
-                    return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(shardJson, Encoding.UTF8, "application/json") };
-                return new HttpResponseMessage(HttpStatusCode.NotFound);
-            }));
+            var v1Gz = CompressJson("""[{"id":"idx-1","name":"OldApp","platform":"pc","repoUrl":"https://github.com/a/b","version":"1.0"}]""");
+            var v1Sig = SignSearchIndex(kp, v1Gz, revision: 1);
 
-            var sigSvc = new CatalogSignatureService(pubPem, tempCache);
-            var service = new CatalogService(http, cacheDir: tempCache, signatureService: sigSvc);
-            var apps = await service.LoadShardAsync("z");
-
-            Assert.Single(apps);
-            Assert.Equal("Zed Editor", apps[0].Name);
-            Assert.True(File.Exists(Path.Combine(tempCache, "Shards", "z.json")));
-            Assert.True(File.Exists(Path.Combine(tempCache, "Shards", "z.sig.json")));
-
-            failNetwork = true;
-            var offlineService = new CatalogService(http, cacheDir: tempCache, signatureService: new CatalogSignatureService(pubPem, tempCache));
-            var cachedApps = await offlineService.LoadShardAsync("z");
-            Assert.Single(cachedApps);
-            Assert.Equal("Zed Editor", cachedApps[0].Name);
-        }
-        finally
-        {
-            try { Directory.Delete(tempCache, recursive: true); } catch { }
-        }
-    }
-
-    [Fact]
-    public async Task LoadShardAsync_RejectsBadSignature_AndRollback()
-    {
-        var tempCache = Path.Combine(Path.GetTempPath(), $"orion-shard-sec-{Guid.NewGuid():N}");
-        Directory.CreateDirectory(tempCache);
-        using var kp = CreateTestKeyPair().Key;
-        var pubPem = kp.ExportSubjectPublicKeyInfoPem();
-        try
-        {
-            var v2Json = """[{"id":"s1","name":"AppV2","platform":"pc","repoUrl":"https://github.com/a/b","version":"2.0"}]""";
-            var v2Sig = SignShardManifest(kp, "a", v2Json, revision: 2);
-
-            var v1Json = """[{"id":"s1","name":"AppV1","platform":"pc","repoUrl":"https://github.com/a/b","version":"1.0"}]""";
-            var v1Sig = SignShardManifest(kp, "a", v1Json, revision: 1);
-
-            var tamperedSig = SignShardManifest(kp, "wrong-key", v2Json, revision: 5); // wrong shard key / signature
+            var badSig = SignSearchIndex(kp, CompressJson("[]"), revision: 5);
 
             string mode = "bad_sig";
+            int networkCalls = 0;
             var http = new HttpClient(new StubHandler(req =>
             {
+                networkCalls++;
                 var p = req.RequestUri!.AbsolutePath;
                 if (mode == "bad_sig")
                 {
                     return p.EndsWith(".sig.json")
-                        ? new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(tamperedSig, Encoding.UTF8, "application/json") }
-                        : new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(v2Json, Encoding.UTF8, "application/json") };
+                        ? new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(badSig, Encoding.UTF8, "application/json") }
+                        : new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(v2Gz) };
                 }
                 if (mode == "rev2")
                 {
                     return p.EndsWith(".sig.json")
                         ? new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(v2Sig, Encoding.UTF8, "application/json") }
-                        : new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(v2Json, Encoding.UTF8, "application/json") };
+                        : new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(v2Gz) };
                 }
                 return p.EndsWith(".sig.json")
                     ? new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(v1Sig, Encoding.UTF8, "application/json") }
-                    : new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(v1Json, Encoding.UTF8, "application/json") };
+                    : new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(v1Gz) };
             }));
 
+            var log = new TestLog();
             var sigSvc = new CatalogSignatureService(pubPem, tempCache);
-            var service = new CatalogService(http, cacheDir: tempCache, signatureService: sigSvc);
+            var service = new CatalogService(http, log: log, cacheDir: tempCache, signatureService: sigSvc);
 
-            // Bad signature must be skipped and never cached
-            var badApps = await service.LoadShardAsync("b");
+            // Bad signature is rejected and never cached
+            var badApps = await service.LoadSearchIndexAsync();
             Assert.Empty(badApps);
-            Assert.False(File.Exists(Path.Combine(tempCache, "Shards", "b.json")));
+            Assert.False(File.Exists(Path.Combine(tempCache, "search_index.json.gz")));
 
-            // Revision 2 succeeds
+            // Valid rev 2 succeeds and caches locally (including non-ASCII/Devanagari name!)
             mode = "rev2";
-            var rev2Apps = await service.LoadShardAsync("a");
-            Assert.Single(rev2Apps);
+            var rev2Apps = await service.LoadSearchIndexAsync();
+            Assert.True(rev2Apps.Count == 1, $"Expected 1 app, got {rev2Apps.Count}. Logs: {string.Join(" | ", log.Logs)}");
+            Assert.Equal("ओरियन App", rev2Apps[0].Name);
+            Assert.True(File.Exists(Path.Combine(tempCache, "search_index.json.gz")));
 
-            // Rollback to revision 1 must be rejected
+            // Within 24 hours: uses verified disk cache without hitting network
+            int callsBefore = networkCalls;
+            var cachedApps = await service.LoadSearchIndexAsync();
+            Assert.Single(cachedApps);
+            Assert.Equal(callsBefore, networkCalls);
+
+            // Force re-fetch with rollback (rev 1) -> rejected, never returns OldApp
+            File.Delete(Path.Combine(tempCache, "search_index_checked.txt"));
             mode = "rev1";
-            var rev1Apps = await service.LoadShardAsync("a");
-            // Either empty or only returns the verified rev2 cached copy, never AppV1!
-            Assert.DoesNotContain(rev1Apps, a => a.Name == "AppV1");
+            var rev1Apps = await service.LoadSearchIndexAsync();
+            Assert.DoesNotContain(rev1Apps, a => a.Name == "OldApp");
         }
         finally
         {
@@ -227,41 +179,22 @@ public class CatalogDepthTests
     }
 
     [Fact]
-    public void SanitizeShardKey_HandlesNonAsciiDevanagariAndTraversal()
-    {
-        Assert.Null(CatalogService.SanitizeShardKey("ओरियन"));
-        Assert.Null(CatalogService.SanitizeShardKey("हिंदी"));
-        Assert.Null(CatalogService.SanitizeShardKey("../evil"));
-        Assert.Null(CatalogService.SanitizeShardKey("a/b"));
-        Assert.Null(CatalogService.SanitizeShardKey("   "));
-        Assert.Equal("app-1", CatalogService.SanitizeShardKey("App-1"));
-        Assert.Equal("z", CatalogService.SanitizeShardKey("Z"));
-    }
-
-    [Fact]
-    public void ValidateShardApps_EnforcesAllowedHostsFieldLimitsAndMaxEntries()
+    public void ValidateSearchIndexApps_EnforcesPcOnlyAllowedHostsAndFieldLimits()
     {
         var items = new List<AppItem>
         {
-            new() { Id = "ok-gh", Name = "GoodGH", RepoUrl = "https://github.com/org/repo" },
-            new() { Id = "ok-gl", Name = "GoodGL", RepoUrl = "https://gitlab.com/org/repo" },
-            new() { Id = "ok-cb", Name = "GoodCB", RepoUrl = "https://codeberg.org/org/repo" },
-            new() { Id = "bad-host", Name = "Evil", RepoUrl = "https://evil.example.com/org/repo" },
-            new() { Id = "bad-scheme", Name = "Insecure", RepoUrl = "http://github.com/org/repo" },
-            new() { Id = "too-long", Name = new string('x', 130), RepoUrl = "https://github.com/org/repo" }
+            new() { Id = "ok-gh", Name = "GoodGH", Platform = PlatformType.PC, RepoUrl = "https://github.com/org/repo" },
+            new() { Id = "ok-gl", Name = "GoodGL", Platform = PlatformType.PC, RepoUrl = "https://gitlab.com/org/repo" },
+            new() { Id = "ok-cb", Name = "GoodCB", Platform = PlatformType.PC, RepoUrl = "https://codeberg.org/org/repo" },
+            new() { Id = "android-skip", Name = "Android", Platform = PlatformType.Android, RepoUrl = "https://github.com/org/repo" },
+            new() { Id = "bad-host", Name = "Evil", Platform = PlatformType.PC, RepoUrl = "https://evil.example.com/org/repo" },
+            new() { Id = "bad-scheme", Name = "Insecure", Platform = PlatformType.PC, RepoUrl = "http://github.com/org/repo" },
+            new() { Id = "too-long", Name = new string('x', 130), Platform = PlatformType.PC, RepoUrl = "https://github.com/org/repo" }
         };
 
-        var validated = CatalogService.ValidateShardApps(items);
+        var validated = CatalogService.ValidateSearchIndexApps(items);
         Assert.Equal(3, validated.Count);
-        Assert.Contains(validated, a => a.Id == "ok-gh");
-        Assert.Contains(validated, a => a.Id == "ok-gl");
-        Assert.Contains(validated, a => a.Id == "ok-cb");
-
-        // Cap at MaxShardEntries (200)
-        var many = Enumerable.Range(1, 250)
-            .Select(i => new AppItem { Id = $"app-{i}", Name = $"App {i}", RepoUrl = "https://github.com/org/repo" });
-        var capped = CatalogService.ValidateShardApps(many);
-        Assert.Equal(CatalogService.MaxShardEntries, capped.Count);
+        Assert.DoesNotContain(validated, a => a.Id == "android-skip");
     }
 
     [Fact]
@@ -272,14 +205,14 @@ public class CatalogDepthTests
             new() { Id = "app-1", Name = "AdminReplacedName", Platform = PlatformType.PC }
         };
         var hiddenIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "hidden-1" };
-        var shardApps = new List<AppItem>
+        var indexApps = new List<AppItem>
         {
-            new() { Id = "app-1", Name = "ShardOverrideAttempt", Platform = PlatformType.PC },
+            new() { Id = "app-1", Name = "IndexOverrideAttempt", Platform = PlatformType.PC },
             new() { Id = "hidden-1", Name = "HiddenApp", Platform = PlatformType.PC },
-            new() { Id = "new-1", Name = "NewShardApp", Platform = PlatformType.PC }
+            new() { Id = "new-1", Name = "NewIndexApp", Platform = PlatformType.PC }
         };
 
-        var added = CatalogService.MergeShardApps(existing, shardApps, hiddenIds);
+        var added = CatalogService.MergeShardApps(existing, indexApps, hiddenIds);
 
         Assert.Equal(1, added);
         Assert.Equal(2, existing.Count);
@@ -327,6 +260,13 @@ public class CatalogDepthTests
         Assert.Equal("Updated 3 day(s) ago", CatalogService.FormatFreshness(now.AddDays(-3), "Cache", now));
         Assert.Equal("Embedded offline snapshot (built 2026-05-01)", CatalogService.FormatFreshness(now, "Embedded Snapshot", now));
         Assert.Equal("Not yet refreshed", CatalogService.FormatFreshness(null, "Offline", now));
+    }
+
+    private sealed class TestLog : ILogService
+    {
+        public List<string> Logs { get; } = [];
+        public void LogInfo(string message) => Logs.Add(message);
+        public void LogError(string message, Exception? ex = null) => Logs.Add($"{message}: {ex?.Message}");
     }
 
     private sealed class StubHandler(Func<HttpRequestMessage, HttpResponseMessage> responder) : HttpMessageHandler

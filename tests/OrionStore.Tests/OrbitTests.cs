@@ -349,7 +349,7 @@ public class OrbitTests
     {
         public Task<CatalogLoadResult?> LoadCachedCatalogAsync(CancellationToken ct = default) => Task.FromResult<CatalogLoadResult?>(result);
         public Task<CatalogLoadResult> LoadCatalogAsync(CancellationToken ct = default) => Task.FromResult(result);
-        public Task<List<AppItem>> LoadShardAsync(string shardKey, CancellationToken ct = default) => Task.FromResult<List<AppItem>>([]);
+        public Task<List<AppItem>> LoadSearchIndexAsync(CancellationToken ct = default) => Task.FromResult<List<AppItem>>([]);
     }
 
     private sealed class FakeInstalled(List<InstalledAppInfo> list) : IInstalledAppsService

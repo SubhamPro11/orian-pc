@@ -464,47 +464,27 @@ public sealed partial class MainViewModel : ObservableObject
     {
         ApplyBrowseFilters();
         _ = SearchWinGetDebouncedAsync(value);
-        _ = LoadShardForQueryDebouncedAsync(value);
+        _ = EnsureSearchIndexLoadedAsync();
     }
 
     private HashSet<string> _hiddenCatalogIds = new(StringComparer.OrdinalIgnoreCase);
-    private readonly HashSet<string> _loadedShardKeys = new(StringComparer.OrdinalIgnoreCase);
-    private CancellationTokenSource? _shardSearchCts;
+    private bool _searchIndexLoaded;
 
-    private async Task LoadShardForQueryDebouncedAsync(string query)
+    private async Task EnsureSearchIndexLoadedAsync()
     {
-        _shardSearchCts?.Cancel();
-        _shardSearchCts?.Dispose();
-        _shardSearchCts = null;
-
-        if (string.IsNullOrWhiteSpace(query)) return;
-        var trimmed = query.Trim();
-        var shardKey = CatalogService.SanitizeShardKey(trimmed[0].ToString());
-        if (shardKey == null || _loadedShardKeys.Contains(shardKey)) return;
-
-        var cts = new CancellationTokenSource();
-        _shardSearchCts = cts;
+        if (_searchIndexLoaded) return;
+        _searchIndexLoaded = true;
         try
         {
-            await Task.Delay(300, cts.Token);
-            var shardApps = await _catalogService.LoadShardAsync(shardKey, cts.Token);
-            if (cts.IsCancellationRequested) return;
-
-            _loadedShardKeys.Add(shardKey);
-            if (shardApps.Count == 0) return;
-
-            if (CatalogService.MergeShardApps(AllApps, shardApps, _hiddenCatalogIds, Categories) > 0)
+            var indexApps = await _catalogService.LoadSearchIndexAsync();
+            if (indexApps.Count > 0 && CatalogService.MergeShardApps(AllApps, indexApps, _hiddenCatalogIds, Categories) > 0)
             {
                 ApplyBrowseFilters();
             }
         }
-        catch (OperationCanceledException)
-        {
-            // Superseded by newer keystroke
-        }
         catch (Exception ex)
         {
-            _logService?.LogError($"Shard '{shardKey}' lazy load skipped", ex);
+            _logService?.LogError("Search index load skipped", ex);
         }
     }
 

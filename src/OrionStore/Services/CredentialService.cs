@@ -13,6 +13,9 @@ public interface ICredentialService
     string? GetVirusTotalApiKey();
     void SaveVirusTotalApiKey(string apiKey);
     void ClearVirusTotalApiKey();
+    string? GetAiApiKey(Models.AiProvider provider) => null;
+    void SaveAiApiKey(Models.AiProvider provider, string apiKey) { }
+    void ClearAiApiKey(Models.AiProvider provider) { }
 }
 
 public sealed class CredentialService : ICredentialService
@@ -35,6 +38,10 @@ public sealed class CredentialService : ICredentialService
     public string? GetVirusTotalApiKey() => Retrieve(VtResourceName, VtUserName);
     public void SaveVirusTotalApiKey(string apiKey) => Save(VtResourceName, VtUserName, apiKey);
     public void ClearVirusTotalApiKey() => Clear(VtResourceName);
+
+    public string? GetAiApiKey(Models.AiProvider provider) => Retrieve($"OrionStore.AiKey.{provider}", "ai-apikey");
+    public void SaveAiApiKey(Models.AiProvider provider, string apiKey) => Save($"OrionStore.AiKey.{provider}", "ai-apikey", apiKey);
+    public void ClearAiApiKey(Models.AiProvider provider) => Clear($"OrionStore.AiKey.{provider}");
 
     private static string? Retrieve(string resource, string user)
     {

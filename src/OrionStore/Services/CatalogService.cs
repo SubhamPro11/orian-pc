@@ -8,7 +8,7 @@ public interface ICatalogService
 {
     Task<CatalogLoadResult?> LoadCachedCatalogAsync(CancellationToken ct = default);
     Task<CatalogLoadResult> LoadCatalogAsync(CancellationToken ct = default);
-    Task<List<AppItem>> LoadShardAsync(string shardKey, CancellationToken ct = default);
+    Task<List<AppItem>> LoadSearchIndexAsync(CancellationToken ct = default);
 }
 
 public sealed class CatalogService : ICatalogService
@@ -36,6 +36,7 @@ public sealed class CatalogService : ICatalogService
     private readonly string _cacheDir;
     private readonly string _embeddedSnapshotPath;
     private readonly ConcurrentDictionary<string, Task<List<AppItem>>> _inflightShards = new(StringComparer.OrdinalIgnoreCase);
+    private Task<List<AppItem>>? _inflightSearchIndex;
 
     public CatalogService(
         HttpClient http,
@@ -57,10 +58,10 @@ public sealed class CatalogService : ICatalogService
             "local_apps.json.gz");
     }
 
-    public const int MaxShardBytes = 512 * 1024;
-    public const int MaxShardEntries = 200;
+    public const int MaxSearchIndexCompressedBytes = 2 * 1024 * 1024;
+    public const int MaxSearchIndexEntries = 2000;
 
-    private static readonly HashSet<string> AllowedShardHosts = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly HashSet<string> AllowedIndexHosts = new(StringComparer.OrdinalIgnoreCase)
     {
         "github.com",
         "gitlab.com",
@@ -72,7 +73,9 @@ public sealed class CatalogService : ICatalogService
     private string AdminAppsCachePath => Path.Combine(_cacheDir, "admin_apps.json");
     private string AdminConfigCachePath => Path.Combine(_cacheDir, "admin_config.json");
     private string AdminSigCachePath => Path.Combine(_cacheDir, "admin_catalog.sig.json");
-    private string ShardsCacheDir => Path.Combine(_cacheDir, "Shards");
+    private string SearchIndexGzPath => Path.Combine(_cacheDir, "search_index.json.gz");
+    private string SearchIndexSigPath => Path.Combine(_cacheDir, "search_index.sig.json");
+    private string SearchIndexCheckedPath => Path.Combine(_cacheDir, "search_index_checked.txt");
 
     public async Task<CatalogLoadResult?> LoadCachedCatalogAsync(CancellationToken ct = default)
     {
@@ -397,34 +400,19 @@ public sealed class CatalogService : ICatalogService
         return added;
     }
 
-    public static string? SanitizeShardKey(string? rawKey)
-    {
-        if (string.IsNullOrWhiteSpace(rawKey)) return null;
-        var trimmed = rawKey.Trim().ToLowerInvariant();
-        if (trimmed.Contains("..") || trimmed.Contains('/') || trimmed.Contains('\\'))
-            return null;
-
-        var sb = new System.Text.StringBuilder(trimmed.Length);
-        foreach (var ch in trimmed)
-        {
-            if ((ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') || ch == '-' || ch == '_')
-                sb.Append(ch);
-        }
-
-        if (sb.Length == 0 || sb.Length > 32) return null;
-        return PathSecurity.SanitizeFileName(sb.ToString());
-    }
-
-    public static List<AppItem> ValidateShardApps(IEnumerable<AppItem> apps, ILogService? log = null)
+    public static List<AppItem> ValidateSearchIndexApps(IEnumerable<AppItem> apps, ILogService? log = null)
     {
         var validated = new List<AppItem>();
         foreach (var app in apps)
         {
-            if (validated.Count >= MaxShardEntries)
+            if (validated.Count >= MaxSearchIndexEntries)
             {
-                log?.LogInfo($"Shard entry cap ({MaxShardEntries}) reached; remaining entries ignored.");
+                log?.LogInfo($"Search index entry cap ({MaxSearchIndexEntries}) reached; remaining entries ignored.");
                 break;
             }
+
+            if (app.Platform != PlatformType.PC)
+                continue;
 
             if (string.IsNullOrWhiteSpace(app.Id) || app.Id.Length > 128 ||
                 string.IsNullOrWhiteSpace(app.Name) || app.Name.Length > 128 ||
@@ -435,15 +423,13 @@ public sealed class CatalogService : ICatalogService
                 app.Tags.Count > 20 ||
                 app.Screenshots.Count > 20)
             {
-                log?.LogInfo($"Rejected shard app '{app.Id}': field limit exceeded.");
                 continue;
             }
 
             if (!Uri.TryCreate(app.RepoUrl, UriKind.Absolute, out var repoUri) ||
                 !repoUri.Scheme.Equals("https", StringComparison.OrdinalIgnoreCase) ||
-                !AllowedShardHosts.Contains(repoUri.Host))
+                !AllowedIndexHosts.Contains(repoUri.Host))
             {
-                log?.LogInfo($"Rejected shard app '{app.Id}': disallowed repo host '{app.RepoUrl}'.");
                 continue;
             }
 
@@ -452,99 +438,125 @@ public sealed class CatalogService : ICatalogService
         return validated;
     }
 
-    public Task<List<AppItem>> LoadShardAsync(string shardKey, CancellationToken ct = default)
+    public async Task<List<AppItem>> LoadSearchIndexAsync(CancellationToken ct = default)
     {
-        var safeKey = SanitizeShardKey(shardKey);
-        if (safeKey == null)
-            return Task.FromResult<List<AppItem>>([]);
-
-        return _inflightShards.GetOrAdd(safeKey, _ => LoadShardInternalAsync(safeKey, ct));
-    }
-
-    private async Task<List<AppItem>> LoadShardInternalAsync(string safeKey, CancellationToken ct)
-    {
-        if (_signatureService == null)
+        var task = _inflightSearchIndex;
+        if (task == null)
         {
-            _log?.LogInfo($"Shard '{safeKey}' skipped: signature verification service is not configured.");
-            _inflightShards.TryRemove(safeKey, out _);
-            return [];
+            task = LoadSearchIndexInternalAsync(ct);
+            _inflightSearchIndex = task;
         }
-
-        var shardCachePath = PathSecurity.ResolveConfinedPath(ShardsCacheDir, $"{safeKey}.json");
-        var shardSigPath = PathSecurity.ResolveConfinedPath(ShardsCacheDir, $"{safeKey}.sig.json");
-
         try
         {
-            foreach (var (name, baseUrl) in AdminOverlaySources)
+            return await task;
+        }
+        finally
+        {
+            if (ReferenceEquals(_inflightSearchIndex, task))
+                _inflightSearchIndex = null;
+        }
+    }
+
+    private async Task<List<AppItem>> LoadSearchIndexInternalAsync(CancellationToken ct)
+    {
+        try
+        {
+            if (_signatureService == null)
             {
-                try
+                _log?.LogInfo("Search index skipped: signature verification service is not configured.");
+                return [];
+            }
+
+            // Fetch at most daily when a verified cached index already exists.
+            var checkedRecently = false;
+            if (File.Exists(SearchIndexCheckedPath) && File.Exists(SearchIndexGzPath) && File.Exists(SearchIndexSigPath))
+            {
+                if (DateTimeOffset.TryParse(await File.ReadAllTextAsync(SearchIndexCheckedPath, ct), out var lastChecked) &&
+                    DateTimeOffset.UtcNow - lastChecked < TimeSpan.FromHours(24))
                 {
-                    using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-                    cts.CancelAfter(TimeSpan.FromSeconds(name == "GitHub" ? 4 : 8));
-
-                    var sigJson = await _http.GetStringAsync($"{baseUrl}/shards/{safeKey}.sig.json", cts.Token);
-                    var json = await _http.GetStringAsync($"{baseUrl}/shards/{safeKey}.json", cts.Token);
-
-                    if (System.Text.Encoding.UTF8.GetByteCount(json) > MaxShardBytes)
-                    {
-                        _log?.LogError($"Rejected shard '{safeKey}' from '{name}': exceeds {MaxShardBytes} bytes.");
-                        continue;
-                    }
-
-                    var verify = _signatureService.VerifyShard(safeKey, json, sigJson);
-                    if (!verify.IsValid)
-                    {
-                        _log?.LogError($"Rejected shard '{safeKey}' from '{name}': {verify.Reason}");
-                        continue;
-                    }
-
-                    var apps = ValidateShardApps(CatalogParser.ParseApps(json), _log);
-                    if (apps.Count == 0)
-                    {
-                        _log?.LogInfo($"Shard '{safeKey}' from '{name}' contained 0 valid apps; skipping.");
-                        continue;
-                    }
-
-                    Directory.CreateDirectory(ShardsCacheDir);
-                    BackgroundTaskService.AtomicWriteText(shardCachePath, json);
-                    BackgroundTaskService.AtomicWriteText(shardSigPath, sigJson);
-                    return apps;
-                }
-                catch (OperationCanceledException) when (ct.IsCancellationRequested)
-                {
-                    throw;
-                }
-                catch (Exception ex)
-                {
-                    _log?.LogInfo($"Shard '{safeKey}' fetch skipped on '{name}': {ex.Message}");
+                    checkedRecently = true;
                 }
             }
 
-            if (File.Exists(shardCachePath) && File.Exists(shardSigPath))
+            if (!checkedRecently)
             {
-                var cachedJson = await File.ReadAllTextAsync(shardCachePath, ct);
-                var cachedSig = await File.ReadAllTextAsync(shardSigPath, ct);
-                if (System.Text.Encoding.UTF8.GetByteCount(cachedJson) <= MaxShardBytes)
+                foreach (var (name, baseUrl) in AdminOverlaySources)
                 {
-                    var verify = _signatureService.VerifyShard(safeKey, cachedJson, cachedSig);
+                    try
+                    {
+                        using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                        cts.CancelAfter(TimeSpan.FromSeconds(name == "GitHub" ? 6 : 12));
+
+                        var sigJson = await _http.GetStringAsync($"{baseUrl}/search_index.sig.json", cts.Token);
+                        var gzBytes = await _http.GetByteArrayAsync($"{baseUrl}/search_index.json.gz", cts.Token);
+
+                        if (gzBytes.Length > MaxSearchIndexCompressedBytes)
+                        {
+                            _log?.LogError($"Rejected search index from '{name}': exceeds {MaxSearchIndexCompressedBytes} bytes.");
+                            continue;
+                        }
+
+                        var verify = _signatureService.VerifySearchIndex(gzBytes, sigJson);
+                        if (!verify.IsValid)
+                        {
+                            _log?.LogError($"Rejected search index from '{name}': {verify.Reason}");
+                            continue;
+                        }
+
+                        var apps = DecompressAndValidateIndex(gzBytes);
+                        if (apps.Count == 0)
+                        {
+                            _log?.LogInfo($"Search index from '{name}' contained 0 valid apps.");
+                            continue;
+                        }
+
+                        Directory.CreateDirectory(_cacheDir);
+                        await File.WriteAllBytesAsync(SearchIndexGzPath, gzBytes, ct);
+                        BackgroundTaskService.AtomicWriteText(SearchIndexSigPath, sigJson);
+                        BackgroundTaskService.AtomicWriteText(SearchIndexCheckedPath, DateTimeOffset.UtcNow.ToString("o"));
+                        return apps;
+                    }
+                    catch (OperationCanceledException) when (ct.IsCancellationRequested)
+                    {
+                        throw;
+                    }
+                    catch (Exception ex)
+                    {
+                        _log?.LogInfo($"Search index fetch skipped on '{name}': {ex.Message}");
+                    }
+                }
+            }
+
+            if (File.Exists(SearchIndexGzPath) && File.Exists(SearchIndexSigPath))
+            {
+                var gzBytes = await File.ReadAllBytesAsync(SearchIndexGzPath, ct);
+                var sigJson = await File.ReadAllTextAsync(SearchIndexSigPath, ct);
+                if (gzBytes.Length <= MaxSearchIndexCompressedBytes)
+                {
+                    var verify = _signatureService.VerifySearchIndex(gzBytes, sigJson);
                     if (verify.IsValid)
                     {
-                        return ValidateShardApps(CatalogParser.ParseApps(cachedJson), _log);
+                        return DecompressAndValidateIndex(gzBytes);
                     }
-                    _log?.LogError($"Rejected cached shard '{safeKey}': {verify.Reason}");
+                    _log?.LogError($"Rejected cached search index: {verify.Reason}");
                 }
             }
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            _log?.LogError($"Shard '{safeKey}' failed cleanly", ex);
-        }
-        finally
-        {
-            _inflightShards.TryRemove(safeKey, out _);
+            _log?.LogError("Search index load failed cleanly", ex);
         }
 
         return [];
+    }
+
+    private List<AppItem> DecompressAndValidateIndex(byte[] gzBytes)
+    {
+        using var ms = new MemoryStream(gzBytes);
+        using var gz = new GZipStream(ms, CompressionMode.Decompress);
+        using var reader = new StreamReader(gz);
+        var json = reader.ReadToEnd();
+        return ValidateSearchIndexApps(CatalogParser.ParseApps(json), _log);
     }
 
     public static string FormatFreshness(DateTimeOffset? updatedAtUtc, string sourceName, DateTimeOffset? nowUtc = null)

@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="OrionStore.Views.AiPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:models="using:OrionStore.Models"
+    Background="Transparent">
+
+    <Grid RowDefinitions="Auto,*" Padding="28,22" RowSpacing="16">
+        <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+            <StackPanel Spacing="2">
+                <TextBlock Text="Orion AI (Optional)" Style="{StaticResource OrionPageTitleStyle}" />
+                <TextBlock Text="Optional read-only assistant powered by your own API key." Style="{StaticResource OrionPageSubtitleStyle}" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                <Button x:Name="DeleteHistoryBtn" Content="Delete all history" CornerRadius="8" Padding="14,7" Click="OnDeleteHistoryClicked" />
+                <Button x:Name="DisableAiBtn" Content="Disable AI" CornerRadius="8" Padding="14,7" Click="OnDisableAiClicked" />
+            </StackPanel>
+        </Grid>
+
+        <!-- First-Use / Per-Provider Consent Screen (Off by default) -->
+        <Border x:Name="ConsentPanel" Grid.Row="1" Style="{StaticResource OrionCardStyle}" Padding="24" VerticalAlignment="Top" MaxWidth="680">
+            <StackPanel Spacing="12">
+                <TextBlock x:Name="ConsentTitleText" Text="Before you enable Orion AI" Style="{StaticResource OrionSectionTitleStyle}" />
+                <TextBlock Text="Orion AI is off by default. Nothing is sent until you accept and send a prompt."
+                           Foreground="{ThemeResource OrionTextPrimaryBrush}" TextWrapping="Wrap" />
+                <TextBlock x:Name="ConsentProviderText" Text="" Foreground="{ThemeResource OrionTextPrimaryBrush}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                <TextBlock x:Name="ConsentPrivacyText" Text="" Style="{StaticResource OrionMonoMetaStyle}" TextWrapping="Wrap" />
+                <TextBlock Text="• Only what you type (plus up to 6 recent messages), and app names/versions you choose to attach, are sent to your selected provider."
+                           Foreground="{ThemeResource OrionTextSecondaryBrush}" TextWrapping="Wrap" />
+                <TextBlock Text="• You pay your selected AI provider directly according to their API pricing."
+                           Foreground="{ThemeResource OrionTextSecondaryBrush}" TextWrapping="Wrap" />
+                <TextBlock Text="• API keys are stored locally in Windows Credential Manager (sent in headers only, never in URLs, logs, or redirects)."
+                           Foreground="{ThemeResource OrionTextSecondaryBrush}" TextWrapping="Wrap" />
+                <TextBlock Text="• Conversation history is stored locally on this PC (%LocalAppData%\OrionStore\ai_history.json) and can be deleted at any time."
+                           Foreground="{ThemeResource OrionTextSecondaryBrush}" TextWrapping="Wrap" />
+                <TextBlock Text="• Model output is rendered as plain text only and never triggers installs or commands."
+                           Foreground="{ThemeResource OrionTextSecondaryBrush}" TextWrapping="Wrap" />
+                <Button Content="I understand — Enable Orion AI for this provider" Style="{ThemeResource AccentButtonStyle}" CornerRadius="8" Padding="16,8" Click="OnAcceptConsentClicked" />
+            </StackPanel>
+        </Border>
+
+        <!-- Active Orion AI Workspace -->
+        <Grid x:Name="WorkspacePanel" Grid.Row="1" RowDefinitions="Auto,*,Auto" RowSpacing="12" Visibility="Collapsed">
+            <!-- Provider & Key Bar -->
+            <Border Style="{StaticResource OrionCardStyle}" Padding="16">
+                <StackPanel Spacing="10">
+                    <Grid ColumnDefinitions="Auto,*,*" ColumnSpacing="12">
+                        <ComboBox x:Name="ProviderBox" Header="Provider" Width="170" CornerRadius="8" SelectionChanged="OnProviderChanged" />
+                        <TextBox Grid.Column="1" x:Name="ModelBox" Header="Model" PlaceholderText="Default model" CornerRadius="8" />
+                        <PasswordBox Grid.Column="2" x:Name="ApiKeyBox" Header="API Key (Credential Manager)" PlaceholderText="Paste key..." CornerRadius="8" />
+                    </Grid>
+                    <Grid x:Name="CustomUrlRow" ColumnDefinitions="*,Auto" ColumnSpacing="12" Visibility="Collapsed">
+                        <TextBox x:Name="CustomUrlBox" Header="Custom OpenAI-Compatible Endpoint (https:// required; localhost http:// allowed)"
+                                 PlaceholderText="https://api.example.com/v1/chat/completions" CornerRadius="8" TextChanged="OnCustomUrlChanged" />
+                    </Grid>
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" VerticalAlignment="Center">
+                        <TextBlock x:Name="EndpointPreviewText" Text="" Style="{StaticResource OrionMonoMetaStyle}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                            <Button Content="Save settings &amp; key" CornerRadius="8" Padding="12,6" Click="OnSaveAiSettingsClicked" />
+                            <Button Content="Clear key" CornerRadius="8" Padding="12,6" Click="OnClearAiKeyClicked" />
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Conversation History -->
+            <ScrollViewer x:Name="HistoryScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                <ItemsControl x:Name="HistoryList">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="models:AiChatMessage">
+                            <Border Style="{StaticResource OrionCardStyle}" Margin="0,0,0,8" Padding="14">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                    <StackPanel Spacing="4">
+                                        <TextBlock Text="{x:Bind Role}" Style="{StaticResource OrionMonoMetaStyle}" FontSize="11" />
+                                        <TextBlock Text="{x:Bind Content}" TextWrapping="Wrap" IsTextSelectionEnabled="True" Foreground="{ThemeResource OrionTextPrimaryBrush}" />
+                                    </StackPanel>
+                                    <Button Grid.Column="1" Content="Copy" Tag="{x:Bind Content}" CornerRadius="6" Padding="10,4" VerticalAlignment="Top" Click="OnCopyMessageClicked" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+
+            <!-- Prompt Input & Quick Prompts -->
+            <Border Grid.Row="2" Style="{StaticResource OrionCardStyle}" Padding="14">
+                <StackPanel Spacing="8">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Content="Find me an app that..." CornerRadius="8" Padding="10,5" Click="OnQuickPromptClicked" Tag="Find me an app that " />
+                        <Button Content="Compare these two apps" CornerRadius="8" Padding="10,5" Click="OnQuickPromptClicked" Tag="Compare these two apps: " />
+                        <Button Content="Explain this update" CornerRadius="8" Padding="10,5" Click="OnQuickPromptClicked" Tag="Explain this update: " />
+                        <ComboBox x:Name="AppContextBox" PlaceholderText="Attach app context (optional)" Width="240" CornerRadius="8" SelectionChanged="OnAppContextChanged" />
+                    </StackPanel>
+                    <TextBlock x:Name="ContextPreviewText" Text="" Style="{StaticResource OrionMonoMetaStyle}" Visibility="Collapsed" TextWrapping="Wrap" />
+                    <TextBlock Text="Note: You pay your selected provider directly. History is stored locally." Style="{StaticResource OrionMonoMetaStyle}" />
+                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                        <TextBox x:Name="PromptBox" PlaceholderText="Ask Orion AI (plain-text answers only)..." AcceptsReturn="False" CornerRadius="8" KeyDown="OnPromptKeyDown" />
+                        <Button Grid.Column="1" x:Name="SendBtn" Content="Send" Style="{ThemeResource AccentButtonStyle}" CornerRadius="8" Padding="16,8" Click="OnSendClicked" />
+                        <Button Grid.Column="2" x:Name="StopBtn" Content="Stop" CornerRadius="8" Padding="14,8" IsEnabled="False" Click="OnStopClicked" />
+                    </Grid>
+                    <TextBlock x:Name="AiStatusText" Text="" Style="{StaticResource OrionMonoMetaStyle}" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</Page>

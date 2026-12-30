@@ -1,0 +1,139 @@
+name: Build & Sign PC Search Index
+
+on:
+  schedule:
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  search-index:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build PC-only search_index.json.gz (<= 2 MB)
+        run: |
+          python3 - <<'PY'
+          import gzip, json, os, sys, urllib.request
+
+          def fetch_json(urls):
+              for url in urls:
+                  try:
+                      req = urllib.request.Request(url, headers={'User-Agent': 'OrionStore-CI/1.0'})
+                      with urllib.request.urlopen(req, timeout=30) as resp:
+                          return json.loads(resp.read().decode('utf-8'))
+                  except Exception as e:
+                      print(f'Warning: failed {url}: {e}')
+              return None
+
+          apps = fetch_json([
+              'https://raw.githubusercontent.com/RookieEnough/Orion-Data/main/apps.json',
+              'https://cdn.jsdelivr.net/gh/RookieEnough/Orion-Data@main/apps.json'
+          ])
+          if not isinstance(apps, list):
+              sys.exit('Failed to fetch Orion-Data apps.json')
+
+          mirror = fetch_json([
+              'https://raw.githubusercontent.com/RookieEnough/Orion-Data/data/mirror.json',
+              'https://cdn.jsdelivr.net/gh/RookieEnough/Orion-Data@data/mirror.json'
+          ]) or {}
+
+          pc_apps = []
+          for a in apps:
+              if not isinstance(a, dict) or a.get('hidden'):
+                  continue
+              plat = str(a.get('platform', '')).strip().lower()
+              if plat not in ('pc', 'windows'):
+                  continue
+              entry = dict(a)
+              # Attach latest version from mirror.json if available
+              repo_key = (a.get('githubRepo') or a.get('repoUrl') or a.get('id') or '').strip()
+              if isinstance(mirror, dict) and repo_key in mirror and isinstance(mirror[repo_key], list) and mirror[repo_key]:
+                  latest = mirror[repo_key][0]
+                  if isinstance(latest, dict) and latest.get('version'):
+                      entry['latestVersion'] = latest['version']
+              pc_apps.append(entry)
+
+          os.makedirs('catalog', exist_ok=True)
+          out_path = 'catalog/search_index.json.gz'
+          raw_bytes = json.dumps(pc_apps, separators=(',', ':'), ensure_ascii=False).encode('utf-8')
+          with gzip.open(out_path, 'wb', compresslevel=9) as gz:
+              gz.write(raw_bytes)
+
+          size = os.path.getsize(out_path)
+          print(f'Generated {out_path}: {len(pc_apps)} PC apps, {size} bytes compressed')
+          if size > 2 * 1024 * 1024:
+              sys.exit(f'search_index.json.gz ({size} bytes) exceeds 2 MB limit')
+          PY
+
+      - name: Sign search_index.json.gz with ECDSA P-256
+        env:
+          SIGNING_KEY: ${{ secrets.CATALOG_SIGNING_PRIVATE_KEY }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          if [ -z "$SIGNING_KEY" ]; then
+            echo "::warning::CATALOG_SIGNING_PRIVATE_KEY secret is not configured. Skipping signing."
+            exit 0
+          fi
+
+          python3 - <<'PY'
+          import base64, hashlib, json, os, subprocess, tempfile
+          from datetime import datetime, timezone
+
+          with open('catalog/search_index.json.gz', 'rb') as f:
+              idx_hash = hashlib.sha256(f.read()).hexdigest().lower()
+
+          prev_rev = 0
+          if os.path.exists('catalog/search_index.sig.json'):
+              try:
+                  with open('catalog/search_index.sig.json', 'r', encoding='utf-8') as f:
+                      prev_rev = int(json.load(f).get('revision', 0))
+              except Exception:
+                  prev_rev = 0
+
+          revision = max(prev_rev + 1, int(os.environ.get('RUN_NUMBER', '1')))
+          published_at = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+          canonical = f"search-index|{revision}|{published_at}|{idx_hash}".encode('utf-8')
+
+          with tempfile.NamedTemporaryFile('w', delete=False) as kf:
+              kf.write(os.environ['SIGNING_KEY'])
+              key_path = kf.name
+
+          try:
+              proc = subprocess.run(
+                  ['openssl', 'dgst', '-sha256', '-sign', key_path],
+                  input=canonical,
+                  capture_output=True,
+                  check=True
+              )
+              sig_b64 = base64.b64encode(proc.stdout).decode('ascii')
+          finally:
+              os.remove(key_path)
+
+          manifest = {
+              'revision': revision,
+              'publishedAt': published_at,
+              'algorithm': 'ECDSA-P256-SHA256',
+              'appsSha256': idx_hash,
+              'signature': sig_b64
+          }
+          with open('catalog/search_index.sig.json', 'w', encoding='utf-8') as f:
+              json.dump(manifest, f, indent=2)
+              f.write('\n')
+
+          print(f'Signed search index revision {revision}.')
+          PY
+
+      - name: Commit search index
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add catalog/search_index.json.gz catalog/search_index.sig.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Update signed PC search index [skip ci]"
+            git push
+          fi

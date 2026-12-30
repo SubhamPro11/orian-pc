@@ -84,6 +84,8 @@ public partial class App : Application
             new BackgroundTaskService(log: sp.GetRequiredService<ILogService>()));
         services.AddSingleton<IOrbitService>(sp =>
             new OrbitService(sp.GetRequiredService<IReleaseService>(), log: sp.GetRequiredService<ILogService>()));
+        services.AddSingleton<IOrionAiService>(sp =>
+            new OrionAiService(null, sp.GetRequiredService<ICredentialService>(), log: sp.GetRequiredService<ILogService>()));
         services.AddSingleton<IWinGetService, WinGetService>();
         services.AddSingleton<MainViewModel>();
         return services.BuildServiceProvider();

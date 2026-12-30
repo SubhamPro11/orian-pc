@@ -179,6 +179,7 @@ public sealed partial class MainWindow : Window
             "Installed" => typeof(InstalledPage),
             "Downloads" => typeof(DownloadsPage),
             "Orbit" => typeof(OrbitPage),
+            "Ai" => typeof(AiPage),
             "Submit" => typeof(SubmitPage),
             "Admin" => typeof(AdminPage),
             "Settings" => typeof(SettingsPage),
