@@ -1,3 +1,5 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+
 namespace OrionStore.Models;
 
 public sealed class AppVariant
@@ -20,15 +22,20 @@ public sealed class VersionOption
     public List<AppVariant> Variants { get; init; } = [];
 }
 
-public sealed class AppItem
+public sealed class AppItem : ObservableObject
 {
+    private string _version = "Latest";
+    private string _latestVersion = "Latest";
+    private string _downloadUrl = "#";
+    private string _size = string.Empty;
+
     public string Id { get; init; } = string.Empty;
     public string Name { get; init; } = string.Empty;
     public string Description { get; init; } = string.Empty;
     public string IconUrl { get; init; } = string.Empty;
-    public string Version { get; set; } = "Latest";
-    public string LatestVersion { get; set; } = "Latest";
-    public string DownloadUrl { get; set; } = "#";
+    public string Version { get => _version; set => SetProperty(ref _version, value); }
+    public string LatestVersion { get => _latestVersion; set => SetProperty(ref _latestVersion, value); }
+    public string DownloadUrl { get => _downloadUrl; set => SetProperty(ref _downloadUrl, value); }
     public string? RepoUrl { get; init; }
     public string? GitHubRepo { get; init; }
     public string? GitLabRepo { get; init; }
@@ -43,7 +50,7 @@ public sealed class AppItem
     public string License { get; init; } = string.Empty;
     public List<string> Tags { get; init; } = [];
     public PlatformType Platform { get; init; } = PlatformType.Unknown;
-    public string Size { get; init; } = string.Empty;
+    public string Size { get => _size; set => SetProperty(ref _size, value); }
     public string Author { get; init; } = "Unknown";
     public List<string> Screenshots { get; init; } = [];
     public string? OfficialSite { get; init; }

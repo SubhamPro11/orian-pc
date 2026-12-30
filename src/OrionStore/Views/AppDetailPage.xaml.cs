@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -10,10 +11,22 @@ using Windows.System;
 
 namespace OrionStore.Views;
 
-public sealed partial class AppDetailPage : Page
+public sealed partial class AppDetailPage : Page, INotifyPropertyChanged
 {
+    public event PropertyChangedEventHandler? PropertyChanged;
+
     public MainViewModel MainVm { get; }
-    public AppItem CurrentApp { get; private set; } = new();
+    private AppItem _currentApp = new();
+    public AppItem CurrentApp
+    {
+        get => _currentApp;
+        private set
+        {
+            _currentApp = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(CurrentApp)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(DeviceSwitchMessage)));
+        }
+    }
     public string DeviceSwitchMessage => $"Get this on your {CurrentApp.Platform} device";
 
     public AppDetailPage()

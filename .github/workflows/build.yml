@@ -47,7 +47,7 @@ jobs:
 
       - name: Run unit tests (x64)
         if: matrix.arch == 'x64'
-        run: dotnet test tests/OrionStore.Tests/OrionStore.Tests.csproj -c Release -p:Platform=x64
+        run: dotnet test tests/OrionStore.Tests/OrionStore.Tests.csproj -c Release -p:Platform=x64 -p:TreatWarningsAsErrors=true
 
       - name: Generate embedded local_apps.json.gz from signed catalog (PC apps only)
         if: matrix.arch == 'x64' || matrix.arch == 'arm64'
@@ -104,6 +104,7 @@ jobs:
             -r ${{ matrix.rid }} `
             --self-contained true `
             -p:WindowsAppSDKSelfContained=true `
+            -p:TreatWarningsAsErrors=true `
             -p:Version=${{ steps.ver.outputs.version }} `
             -o publish/${{ matrix.arch }}
 
