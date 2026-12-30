@@ -268,6 +268,32 @@ public class OrionAiTests
         }
     }
 
+    [Fact]
+    public void AiPage_UsesPlainTextOnly_NoMarkdownOrLinkRenderer()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        string? aiPagePath = null;
+        while (dir != null)
+        {
+            var candidate = Path.Combine(dir.FullName, "src", "OrionStore", "Views", "AiPage.xaml");
+            if (File.Exists(candidate))
+            {
+                aiPagePath = candidate;
+                break;
+            }
+            dir = dir.Parent;
+        }
+
+        Assert.NotNull(aiPagePath);
+        var xaml = File.ReadAllText(aiPagePath!);
+        Assert.DoesNotContain("MarkdownTextBlock", xaml, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("HyperlinkButton", xaml, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("<Hyperlink", xaml, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("WebView", xaml, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("RichTextBlock", xaml, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("IsTextSelectionEnabled=\"True\"", xaml, StringComparison.Ordinal);
+    }
+
     private sealed class CapturingLog : ILogService
     {
         public List<string> Entries { get; } = [];
