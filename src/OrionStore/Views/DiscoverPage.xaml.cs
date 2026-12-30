@@ -31,4 +31,12 @@ public sealed partial class DiscoverPage : Page
             ViewModel.OpenAppDetail(app);
         }
     }
+
+    private void OnCategoryButtonClicked(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button btn && btn.Tag is string category)
+        {
+            ViewModel.BrowseCategory(category);
+        }
+    }
 }

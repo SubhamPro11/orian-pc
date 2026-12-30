@@ -7,38 +7,40 @@
     xmlns:models="using:OrionStore.Models"
     Background="Transparent">
 
-    <Grid RowDefinitions="Auto,Auto,*" Padding="24,20" RowSpacing="16">
-        <InfoBar Severity="Warning"
-                 IsOpen="{x:Bind ViewModel.IsOffline, Mode=OneWay}"
-                 Visibility="{x:Bind ViewModel.IsOffline, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}"
-                 IsClosable="False"
-                 Title="Offline Mode"
-                 Message="Update checks require a live catalog connection." />
+    <Grid RowDefinitions="Auto,Auto,*" Padding="28,22" RowSpacing="16">
+        <StackPanel Spacing="8">
+            <InfoBar Severity="Warning"
+                     IsOpen="{x:Bind ViewModel.IsOffline, Mode=OneWay}"
+                     Visibility="{x:Bind ViewModel.IsOffline, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}"
+                     IsClosable="False"
+                     Title="Offline Mode"
+                     Message="Update checks require a live catalog connection." />
 
-        <InfoBar Severity="Informational"
-                 IsOpen="{x:Bind ViewModel.HasWinGetWarning, Mode=OneWay}"
-                 Visibility="{x:Bind ViewModel.HasWinGetWarning, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}"
-                 IsClosable="True"
-                 Title="WinGet Status"
-                 Message="{x:Bind ViewModel.WinGetStatusMessage, Mode=OneWay}" />
+            <InfoBar Severity="Informational"
+                     IsOpen="{x:Bind ViewModel.HasWinGetWarning, Mode=OneWay}"
+                     Visibility="{x:Bind ViewModel.HasWinGetWarning, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}"
+                     IsClosable="True"
+                     Title="WinGet Status"
+                     Message="{x:Bind ViewModel.WinGetStatusMessage, Mode=OneWay}" />
+        </StackPanel>
 
         <Grid Grid.Row="1" ColumnDefinitions="*,Auto" VerticalAlignment="Center">
-            <StackPanel Spacing="4">
+            <StackPanel Spacing="2">
                 <TextBlock Text="Updates" Style="{StaticResource OrionPageTitleStyle}" />
-                <TextBlock Text="Installed PC apps are checked against GitHub, GitLab, and Codeberg releases." Foreground="{ThemeResource OrionTextSecondaryBrush}" />
+                <TextBlock Text="Installed PC apps are checked against GitHub, GitLab, Codeberg, and WinGet releases." Style="{StaticResource OrionPageSubtitleStyle}" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
-                <Button Content="Check updates" CornerRadius="4" Command="{x:Bind ViewModel.RefreshInstalledAndUpdatesCommand}" />
-                <Button Content="Update all" Style="{ThemeResource AccentButtonStyle}" CornerRadius="4"
+                <Button Content="Check updates" CornerRadius="8" Padding="14,7" Command="{x:Bind ViewModel.RefreshInstalledAndUpdatesCommand}" />
+                <Button Content="Update all" Style="{ThemeResource AccentButtonStyle}" CornerRadius="8" Padding="16,7"
                         IsEnabled="{x:Bind ViewModel.HasUpdates, Mode=OneWay}"
                         Click="OnUpdateAllClicked" />
             </StackPanel>
         </Grid>
 
-        <Border Grid.Row="2" Style="{StaticResource OrionCardStyle}" VerticalAlignment="Top"
+        <Border Grid.Row="2" Style="{StaticResource OrionCardStyle}" VerticalAlignment="Top" Padding="24"
                 Visibility="{x:Bind ViewModel.AvailableUpdates.Count, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Inverse}">
             <StackPanel Spacing="6">
-                <TextBlock Text="All tracked apps are up to date" FontWeight="SemiBold" Foreground="{ThemeResource OrionTextPrimaryBrush}" />
+                <TextBlock Text="All tracked apps are up to date" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource OrionTextPrimaryBrush}" />
                 <TextBlock Text="Click Check updates to rescan installed Windows applications." Style="{StaticResource OrionMonoMetaStyle}" />
             </StackPanel>
         </Border>
@@ -47,18 +49,22 @@
             <ListView ItemsSource="{x:Bind ViewModel.AvailableUpdates, Mode=OneWay}" SelectionMode="None">
                 <ListView.ItemTemplate>
                     <DataTemplate x:DataType="models:UpdateItem">
-                        <Border Style="{StaticResource OrionCardStyle}" Margin="0,0,0,10">
-                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" VerticalAlignment="Center">
-                                <controls:AppIconControl SourceItem="{x:Bind}" IconSize="36" VerticalAlignment="Center" />
+                        <Border Style="{StaticResource OrionCardStyle}" Margin="0,0,0,10" Padding="16">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14" VerticalAlignment="Center">
+                                <controls:AppIconControl SourceItem="{x:Bind}" IconSize="40" VerticalAlignment="Center" />
                                 <StackPanel Grid.Column="1" Spacing="4">
-                                    <TextBlock Text="{x:Bind CatalogApp.Name}" FontWeight="SemiBold" Foreground="{ThemeResource OrionTextPrimaryBrush}" />
+                                    <TextBlock Text="{x:Bind CatalogApp.Name}" FontSize="14" FontWeight="SemiBold" Foreground="{ThemeResource OrionTextPrimaryBrush}" />
                                     <StackPanel Orientation="Horizontal" Spacing="6">
-                                        <TextBlock Text="{x:Bind InstalledApp.DisplayVersion}" Style="{StaticResource OrionMonoMetaStyle}" />
-                                        <TextBlock Text="→" Style="{StaticResource OrionMonoMetaStyle}" />
-                                        <TextBlock Text="{x:Bind AvailableVersion}" Style="{StaticResource OrionMonoMetaStyle}" Foreground="{ThemeResource OrionAccentTextBrush}" />
+                                        <Border CornerRadius="4" Padding="6,2" Background="{ThemeResource OrionSubtleBrush}">
+                                            <TextBlock Text="{x:Bind InstalledApp.DisplayVersion}" Style="{StaticResource OrionMonoMetaStyle}" />
+                                        </Border>
+                                        <TextBlock Text="→" Style="{StaticResource OrionMonoMetaStyle}" VerticalAlignment="Center" />
+                                        <Border CornerRadius="4" Padding="6,2" Background="{ThemeResource OrionAccentSoftBrush}">
+                                            <TextBlock Text="{x:Bind AvailableVersion}" Style="{StaticResource OrionMonoMetaStyle}" Foreground="{ThemeResource OrionAccentTextBrush}" />
+                                        </Border>
                                     </StackPanel>
                                 </StackPanel>
-                                <Button Grid.Column="2" Content="Update" CornerRadius="4" Click="OnUpdateOneClicked" Tag="{x:Bind}" />
+                                <Button Grid.Column="2" Content="Update" Style="{ThemeResource AccentButtonStyle}" CornerRadius="8" Padding="14,6" Click="OnUpdateOneClicked" Tag="{x:Bind}" />
                             </Grid>
                         </Border>
                     </DataTemplate>

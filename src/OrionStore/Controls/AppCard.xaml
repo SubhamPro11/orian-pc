@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="OrionStore.Controls.AppCard"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:OrionStore.Controls">
+
+    <Border x:Name="CardBorder"
+            Width="316"
+            Padding="16"
+            CornerRadius="12"
+            Background="{ThemeResource OrionSurfaceBrush}"
+            BorderBrush="{ThemeResource OrionBorderBrush}"
+            BorderThickness="1"
+            PointerEntered="OnPointerEntered"
+            PointerExited="OnPointerExited"
+            PointerPressed="OnPointerPressed"
+            PointerReleased="OnPointerReleased">
+        <Border.BackgroundTransition>
+            <BrushTransition Duration="0:0:0.15" />
+        </Border.BackgroundTransition>
+
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup x:Name="CommonStates">
+                <VisualState x:Name="Normal" />
+                <VisualState x:Name="PointerOver">
+                    <VisualState.Setters>
+                        <Setter Target="CardBorder.Background" Value="{ThemeResource OrionSurfaceElevatedBrush}" />
+                        <Setter Target="CardBorder.BorderBrush" Value="{ThemeResource OrionBorderHoverBrush}" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="Pressed">
+                    <VisualState.Setters>
+                        <Setter Target="CardBorder.Background" Value="{ThemeResource OrionSurfaceElevatedBrush}" />
+                        <Setter Target="CardBorder.Opacity" Value="0.9" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+            <VisualStateGroup x:Name="HighlightStates">
+                <VisualState x:Name="Standard" />
+                <VisualState x:Name="Highlighted">
+                    <VisualState.Setters>
+                        <Setter Target="CardBorder.BorderBrush" Value="{ThemeResource OrionAccentBorderBrush}" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
+
+        <Grid RowDefinitions="Auto,Auto,Auto" RowSpacing="10">
+            <!-- Top Row: Icon + Title/Author + Platform Badge -->
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" VerticalAlignment="Top">
+                <controls:AppIconControl SourceItem="{x:Bind App, Mode=OneWay}" IconSize="42" VerticalAlignment="Top" />
+                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                    <TextBlock Text="{x:Bind App.Name, Mode=OneWay}"
+                               FontSize="14"
+                               FontWeight="SemiBold"
+                               Foreground="{ThemeResource OrionTextPrimaryBrush}"
+                               TextTrimming="CharacterEllipsis"
+                               MaxLines="1" />
+                    <TextBlock Text="{x:Bind App.Author, Mode=OneWay}"
+                               FontSize="12"
+                               Foreground="{ThemeResource OrionTextSecondaryBrush}"
+                               TextTrimming="CharacterEllipsis"
+                               MaxLines="1" />
+                </StackPanel>
+                <Border Grid.Column="2" Style="{StaticResource OrionTagStyle}" VerticalAlignment="Top">
+                    <TextBlock Text="{x:Bind App.Platform, Mode=OneWay}" Style="{StaticResource OrionMonoMetaStyle}" FontSize="10" />
+                </Border>
+            </Grid>
+
+            <!-- Description -->
+            <TextBlock Grid.Row="1"
+                       Text="{x:Bind App.Description, Mode=OneWay}"
+                       FontSize="12"
+                       Foreground="{ThemeResource OrionTextSecondaryBrush}"
+                       TextTrimming="CharacterEllipsis"
+                       TextWrapping="Wrap"
+                       MaxLines="2"
+                       MinHeight="34" />
+
+            <!-- Footer Metadata -->
+            <Grid Grid.Row="2" ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                    <Border x:Name="SourcePill" CornerRadius="4" Padding="6,2" Background="{ThemeResource OrionSubtleBrush}">
+                        <TextBlock Text="{x:Bind App.SourceProvider, Mode=OneWay}" Style="{StaticResource OrionMonoMetaStyle}" FontSize="10" />
+                    </Border>
+                    <TextBlock Text="{x:Bind App.Version, Mode=OneWay}" Style="{StaticResource OrionMonoMetaStyle}" VerticalAlignment="Center" />
+                    <TextBlock Text="{x:Bind SizeLabel, Mode=OneWay}" Style="{StaticResource OrionMonoMetaStyle}" VerticalAlignment="Center" />
+                </StackPanel>
+                <Border x:Name="GemBadge"
+                        Grid.Column="1"
+                        Visibility="{x:Bind IsHighlighted, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}"
+                        CornerRadius="4"
+                        Padding="6,2"
+                        Background="{ThemeResource OrionAccentSoftBrush}"
+                        BorderBrush="{ThemeResource OrionAccentBorderBrush}"
+                        BorderThickness="1">
+                    <TextBlock Text="GEM" FontFamily="{StaticResource OrionMonoFont}" FontSize="9" FontWeight="SemiBold" Foreground="{ThemeResource OrionAccentTextBrush}" />
+                </Border>
+            </Grid>
+        </Grid>
+    </Border>
+</UserControl>

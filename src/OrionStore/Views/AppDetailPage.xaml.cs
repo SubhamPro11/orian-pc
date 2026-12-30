@@ -6,6 +6,7 @@ using OrionStore.Models;
 using OrionStore.Services;
 using OrionStore.ViewModels;
 using Windows.ApplicationModel.DataTransfer;
+using Windows.System;
 
 namespace OrionStore.Views;
 
@@ -21,12 +22,46 @@ public sealed partial class AppDetailPage : Page
         InitializeComponent();
     }
 
-    protected override void OnNavigatedTo(NavigationEventArgs e)
+    protected override async void OnNavigatedTo(NavigationEventArgs e)
     {
         base.OnNavigatedTo(e);
         if (e.Parameter is AppItem item)
         {
             CurrentApp = item;
+            Bindings.Update();
+            await LoadReleaseNotesAsync(item);
+        }
+    }
+
+    private async Task LoadReleaseNotesAsync(AppItem app)
+    {
+        ReleaseLoadingRing.IsActive = true;
+        ReleaseLoadingRing.Visibility = Visibility.Visible;
+        try
+        {
+            var res = await MainVm.LoadAppReleasesAsync(app);
+            var latest = res.Versions.FirstOrDefault();
+            if (latest != null)
+            {
+                if (!string.IsNullOrWhiteSpace(latest.Version))
+                    LatestVersionText.Text = latest.Version;
+                ReleaseNotesText.Text = string.IsNullOrWhiteSpace(latest.ReleaseNotes)
+                    ? "No release notes provided for this version."
+                    : latest.ReleaseNotes;
+            }
+            else
+            {
+                ReleaseNotesText.Text = "Release notes are not available for this entry.";
+            }
+        }
+        catch
+        {
+            ReleaseNotesText.Text = "Could not load release notes.";
+        }
+        finally
+        {
+            ReleaseLoadingRing.IsActive = false;
+            ReleaseLoadingRing.Visibility = Visibility.Collapsed;
         }
     }
 
@@ -54,6 +89,16 @@ public sealed partial class AppDetailPage : Page
         };
 
         await MainVm.StartDownloadAndInstallAsync(CurrentApp, variant, ConfirmDialogAsync);
+    }
+
+    private async void OnOpenRepoClicked(object sender, RoutedEventArgs e)
+    {
+        var link = CurrentApp.RepoUrl ?? CurrentApp.OfficialSite ?? CurrentApp.DownloadUrl;
+        if (Uri.TryCreate(link, UriKind.Absolute, out var uri) &&
+            (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps))
+        {
+            await Launcher.LaunchUriAsync(uri);
+        }
     }
 
     private void OnCopyLinkClicked(object sender, RoutedEventArgs e)

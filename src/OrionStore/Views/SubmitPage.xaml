@@ -5,23 +5,28 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     Background="Transparent">
 
-    <ScrollViewer Padding="24,20" VerticalScrollBarVisibility="Auto">
-        <StackPanel Spacing="16" MaxWidth="760" HorizontalAlignment="Left">
-            <TextBlock Text="Submit an app" Style="{StaticResource OrionPageTitleStyle}" />
+    <ScrollViewer Padding="28,22" VerticalScrollBarVisibility="Auto">
+        <StackPanel Spacing="20" MaxWidth="780" HorizontalAlignment="Left">
+            <StackPanel Spacing="2">
+                <TextBlock Text="Submit an app" Style="{StaticResource OrionPageTitleStyle}" />
+                <TextBlock Text="Validate a public GitHub, GitLab, or Codeberg repository for inclusion in Orion Store." Style="{StaticResource OrionPageSubtitleStyle}" />
+            </StackPanel>
 
-            <Border Style="{StaticResource OrionCardStyle}">
-                <StackPanel Spacing="12">
-                    <TextBlock Text="Step 1 · Public Source Repository (GitHub, GitLab, or Codeberg)" Style="{StaticResource OrionSectionTitleStyle}" />
-                    <TextBox x:Name="RepoUrlBox" Header="Repository URL" PlaceholderText="https://github.com/owner/repo" CornerRadius="4" />
-                    <ComboBox x:Name="PlatformBox" Header="Target Platform" SelectedIndex="0" Width="180" CornerRadius="4">
-                        <x:String>PC</x:String>
-                        <x:String>Android</x:String>
-                        <x:String>TV</x:String>
-                    </ComboBox>
-                    <TextBox x:Name="CategoryBox" Header="Category" PlaceholderText="Development, Utility, Media..." CornerRadius="4" />
-                    <TextBox x:Name="KeywordBox" Header="Release Keyword (optional)" PlaceholderText="e.g. win-x64" CornerRadius="4" />
+            <Border Style="{StaticResource OrionCardStyle}" Padding="20">
+                <StackPanel Spacing="14">
+                    <TextBlock Text="Step 1 · Public Source Repository" Style="{StaticResource OrionSectionTitleStyle}" />
+                    <TextBox x:Name="RepoUrlBox" Header="Repository URL" PlaceholderText="https://github.com/owner/repo" CornerRadius="8" />
+                    <Grid ColumnDefinitions="Auto,*,*" ColumnSpacing="12">
+                        <ComboBox x:Name="PlatformBox" Header="Target Platform" SelectedIndex="0" Width="160" CornerRadius="8">
+                            <x:String>PC</x:String>
+                            <x:String>Android</x:String>
+                            <x:String>TV</x:String>
+                        </ComboBox>
+                        <TextBox x:Name="CategoryBox" Grid.Column="1" Header="Category" PlaceholderText="Development, Utility, Media..." CornerRadius="8" />
+                        <TextBox x:Name="KeywordBox" Grid.Column="2" Header="Release Keyword (optional)" PlaceholderText="e.g. win-x64" CornerRadius="8" />
+                    </Grid>
                     <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                        <Button x:Name="InspectBtn" Content="Inspect Repository &amp; Continue" Style="{ThemeResource AccentButtonStyle}" CornerRadius="4" Click="OnInspectClicked" />
+                        <Button x:Name="InspectBtn" Content="Inspect Repository &amp; Continue" Style="{ThemeResource AccentButtonStyle}" CornerRadius="8" Padding="16,8" Click="OnInspectClicked" />
                         <ProgressRing x:Name="InspectRing" IsActive="False" Width="20" Height="20" Visibility="Collapsed" />
                     </StackPanel>
                     <InfoBar x:Name="SubmitStatusBar" IsOpen="False" Visibility="Collapsed" IsClosable="False" />

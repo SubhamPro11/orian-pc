@@ -7,10 +7,10 @@
     xmlns:models="using:OrionStore.Models"
     Background="Transparent">
 
-    <ScrollViewer Padding="24,16" VerticalScrollBarVisibility="Auto">
-        <StackPanel Spacing="16">
+    <ScrollViewer Padding="28,22" VerticalScrollBarVisibility="Auto">
+        <StackPanel Spacing="24">
 
-            <!-- System State Banners (Collapsed when inactive so zero gap above visible banner) -->
+            <!-- System State Banners -->
             <InfoBar Severity="Warning"
                      IsOpen="{x:Bind ViewModel.IsOffline, Mode=OneWay}"
                      Visibility="{x:Bind ViewModel.IsOffline, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}"
@@ -46,47 +46,86 @@
             <!-- Loading Skeletons -->
             <StackPanel Spacing="16"
                         Visibility="{x:Bind ViewModel.ShowSkeletons, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
-                <Border Style="{StaticResource OrionCardStyle}" Height="96">
-                    <StackPanel Spacing="8" VerticalAlignment="Center">
-                        <Border Width="140" Height="14" CornerRadius="4" Background="{ThemeResource OrionSubtleBrush}" HorizontalAlignment="Left" />
-                        <Border Width="320" Height="18" CornerRadius="4" Background="{ThemeResource OrionSubtleBrush}" HorizontalAlignment="Left" />
-                        <Border Width="220" Height="12" CornerRadius="4" Background="{ThemeResource OrionSubtleBrush}" HorizontalAlignment="Left" />
-                    </StackPanel>
+                <Border Style="{StaticResource OrionCardStyle}" Height="148">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="20" VerticalAlignment="Center">
+                        <Border Width="68" Height="68" CornerRadius="12" Background="{ThemeResource OrionSubtleBrush}" />
+                        <StackPanel Grid.Column="1" Spacing="10" VerticalAlignment="Center">
+                            <Border Width="140" Height="16" CornerRadius="6" Background="{ThemeResource OrionSubtleBrush}" HorizontalAlignment="Left" />
+                            <Border Width="340" Height="22" CornerRadius="6" Background="{ThemeResource OrionSubtleBrush}" HorizontalAlignment="Left" />
+                            <Border Width="240" Height="14" CornerRadius="6" Background="{ThemeResource OrionSubtleBrush}" HorizontalAlignment="Left" />
+                        </StackPanel>
+                    </Grid>
                 </Border>
                 <StackPanel Orientation="Horizontal" Spacing="12">
-                    <Border Style="{StaticResource OrionCardStyle}" Width="310" Height="88" />
-                    <Border Style="{StaticResource OrionCardStyle}" Width="310" Height="88" />
-                    <Border Style="{StaticResource OrionCardStyle}" Width="310" Height="88" />
+                    <Border Style="{StaticResource OrionCardStyle}" Width="316" Height="132" />
+                    <Border Style="{StaticResource OrionCardStyle}" Width="316" Height="132" />
+                    <Border Style="{StaticResource OrionCardStyle}" Width="316" Height="132" />
                 </StackPanel>
             </StackPanel>
 
-            <!-- Featured App (PC) -->
-            <Border Style="{StaticResource OrionCardStyle}"
+            <!-- Hero Featured Application -->
+            <Border CornerRadius="14"
+                    BorderBrush="{ThemeResource OrionAccentBorderBrush}"
+                    BorderThickness="1"
+                    Padding="24"
                     Visibility="{x:Bind ViewModel.FeaturedApp, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
-                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16" VerticalAlignment="Center">
-                    <controls:AppIconControl SourceItem="{x:Bind ViewModel.FeaturedApp, Mode=OneWay}" IconSize="52" VerticalAlignment="Center" />
-                    <StackPanel Grid.Column="1" Spacing="6">
+                <Border.Background>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                        <GradientStop Color="#23203D" Offset="0" />
+                        <GradientStop Color="#1D1D1D" Offset="0.65" />
+                    </LinearGradientBrush>
+                </Border.Background>
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="20" VerticalAlignment="Center">
+                    <controls:AppIconControl SourceItem="{x:Bind ViewModel.FeaturedApp, Mode=OneWay}" IconSize="68" VerticalAlignment="Center" />
+                    <StackPanel Grid.Column="1" Spacing="8" VerticalAlignment="Center">
                         <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                            <Border Background="{ThemeResource OrionAccentSoftBrush}" BorderBrush="{ThemeResource OrionAccentBrush}" BorderThickness="1" CornerRadius="4" Padding="6,2">
+                            <Border Background="{ThemeResource OrionAccentSoftBrush}" BorderBrush="{ThemeResource OrionAccentBorderBrush}" BorderThickness="1" CornerRadius="6" Padding="8,3">
                                 <TextBlock Text="FEATURED" FontFamily="{StaticResource OrionMonoFont}" FontSize="10" FontWeight="SemiBold" Foreground="{ThemeResource OrionAccentTextBrush}" />
                             </Border>
                             <Border Style="{StaticResource OrionTagStyle}">
                                 <TextBlock Text="{x:Bind ViewModel.FeaturedApp.Platform, Mode=OneWay}" Style="{StaticResource OrionMonoMetaStyle}" FontSize="10" />
                             </Border>
+                            <Border Style="{StaticResource OrionTagStyle}">
+                                <TextBlock Text="{x:Bind ViewModel.FeaturedApp.Version, Mode=OneWay}" Style="{StaticResource OrionMonoMetaStyle}" FontSize="10" />
+                            </Border>
                             <TextBlock Text="{x:Bind ViewModel.FeaturedApp.Author, Mode=OneWay}" Style="{StaticResource OrionMonoMetaStyle}" VerticalAlignment="Center" />
                         </StackPanel>
-                        <TextBlock Text="{x:Bind ViewModel.FeaturedApp.Name, Mode=OneWay}" FontSize="20" FontWeight="Bold" Foreground="{ThemeResource OrionTextPrimaryBrush}" />
-                        <TextBlock Text="{x:Bind ViewModel.FeaturedApp.Description, Mode=OneWay}" FontSize="13" Foreground="{ThemeResource OrionTextSecondaryBrush}" TextTrimming="CharacterEllipsis" MaxLines="2" />
+                        <TextBlock Text="{x:Bind ViewModel.FeaturedApp.Name, Mode=OneWay}" FontSize="26" FontWeight="Bold" Foreground="{ThemeResource OrionTextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{x:Bind ViewModel.FeaturedApp.Description, Mode=OneWay}" FontSize="13" Foreground="{ThemeResource OrionTextSecondaryBrush}" TextTrimming="CharacterEllipsis" TextWrapping="Wrap" MaxLines="2" />
                     </StackPanel>
 
                     <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                        <Button Content="Inspect" Style="{ThemeResource AccentButtonStyle}" CornerRadius="4" Click="OnFeaturedInspectClicked" />
+                        <Button Content="Inspect" Style="{ThemeResource AccentButtonStyle}" CornerRadius="8" Padding="18,8" FontWeight="SemiBold" Click="OnFeaturedInspectClicked" />
                     </StackPanel>
                 </Grid>
             </Border>
 
-            <!-- Recently Updated (hidden when empty) -->
-            <StackPanel Spacing="8"
+            <!-- Popular Categories -->
+            <StackPanel Spacing="10"
+                        Visibility="{x:Bind ViewModel.PopularCategories.Count, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                <TextBlock Text="Popular Categories" Style="{StaticResource OrionSectionTitleStyle}" />
+                <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                    <ItemsRepeater ItemsSource="{x:Bind ViewModel.PopularCategories, Mode=OneWay}">
+                        <ItemsRepeater.Layout>
+                            <StackLayout Orientation="Horizontal" Spacing="8" />
+                        </ItemsRepeater.Layout>
+                        <ItemsRepeater.ItemTemplate>
+                            <DataTemplate x:DataType="x:String">
+                                <Button Content="{x:Bind}"
+                                        Tag="{x:Bind}"
+                                        Click="OnCategoryButtonClicked"
+                                        CornerRadius="8"
+                                        Padding="14,7"
+                                        FontSize="12"
+                                        FontWeight="SemiBold" />
+                            </DataTemplate>
+                        </ItemsRepeater.ItemTemplate>
+                    </ItemsRepeater>
+                </ScrollViewer>
+            </StackPanel>
+
+            <!-- Recently Updated -->
+            <StackPanel Spacing="10"
                         Visibility="{x:Bind ViewModel.RecentlyUpdatedApps.Count, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
                 <TextBlock Text="Recently Updated" Style="{StaticResource OrionSectionTitleStyle}" />
                 <GridView ItemsSource="{x:Bind ViewModel.RecentlyUpdatedApps, Mode=OneWay}"
@@ -95,34 +134,14 @@
                           ItemClick="OnAppClicked">
                     <GridView.ItemTemplate>
                         <DataTemplate x:DataType="models:AppItem">
-                            <Border Width="310" Padding="12" Margin="0,0,12,12" CornerRadius="8"
-                                    Background="{ThemeResource OrionSurfaceBrush}"
-                                    BorderBrush="{ThemeResource OrionBorderBrush}" BorderThickness="1">
-                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-                                    <controls:AppIconControl SourceItem="{x:Bind}" IconSize="36" VerticalAlignment="Top" />
-                                    <StackPanel Grid.Column="1" Spacing="4">
-                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
-                                            <TextBlock Text="{x:Bind Name}" FontSize="14" FontWeight="SemiBold" Foreground="{ThemeResource OrionTextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
-                                            <Border Grid.Column="1" Style="{StaticResource OrionTagStyle}">
-                                                <TextBlock Text="{x:Bind Platform}" Style="{StaticResource OrionMonoMetaStyle}" FontSize="10" />
-                                            </Border>
-                                        </Grid>
-                                        <TextBlock Text="{x:Bind Author}" FontSize="12" Foreground="{ThemeResource OrionTextSecondaryBrush}" TextTrimming="CharacterEllipsis" />
-                                        <StackPanel Orientation="Horizontal" Spacing="4">
-                                            <TextBlock Text="{x:Bind Version}" Style="{StaticResource OrionMonoMetaStyle}" />
-                                            <TextBlock Text="·" Style="{StaticResource OrionMonoMetaStyle}" />
-                                            <TextBlock Text="{x:Bind Size}" Style="{StaticResource OrionMonoMetaStyle}" />
-                                        </StackPanel>
-                                    </StackPanel>
-                                </Grid>
-                            </Border>
+                            <controls:AppCard App="{x:Bind}" Margin="0,0,12,12" />
                         </DataTemplate>
                     </GridView.ItemTemplate>
                 </GridView>
             </StackPanel>
 
-            <!-- Most Starred (hidden when empty) -->
-            <StackPanel Spacing="8"
+            <!-- Most Starred -->
+            <StackPanel Spacing="10"
                         Visibility="{x:Bind ViewModel.MostStarredApps.Count, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
                 <TextBlock Text="Most Starred" Style="{StaticResource OrionSectionTitleStyle}" />
                 <GridView ItemsSource="{x:Bind ViewModel.MostStarredApps, Mode=OneWay}"
@@ -131,34 +150,14 @@
                           ItemClick="OnAppClicked">
                     <GridView.ItemTemplate>
                         <DataTemplate x:DataType="models:AppItem">
-                            <Border Width="310" Padding="12" Margin="0,0,12,12" CornerRadius="8"
-                                    Background="{ThemeResource OrionSurfaceBrush}"
-                                    BorderBrush="{ThemeResource OrionBorderBrush}" BorderThickness="1">
-                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-                                    <controls:AppIconControl SourceItem="{x:Bind}" IconSize="36" VerticalAlignment="Top" />
-                                    <StackPanel Grid.Column="1" Spacing="4">
-                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
-                                            <TextBlock Text="{x:Bind Name}" FontSize="14" FontWeight="SemiBold" Foreground="{ThemeResource OrionTextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
-                                            <Border Grid.Column="1" Style="{StaticResource OrionTagStyle}">
-                                                <TextBlock Text="{x:Bind Platform}" Style="{StaticResource OrionMonoMetaStyle}" FontSize="10" />
-                                            </Border>
-                                        </Grid>
-                                        <TextBlock Text="{x:Bind Author}" FontSize="12" Foreground="{ThemeResource OrionTextSecondaryBrush}" TextTrimming="CharacterEllipsis" />
-                                        <StackPanel Orientation="Horizontal" Spacing="4">
-                                            <TextBlock Text="{x:Bind Version}" Style="{StaticResource OrionMonoMetaStyle}" />
-                                            <TextBlock Text="·" Style="{StaticResource OrionMonoMetaStyle}" />
-                                            <TextBlock Text="{x:Bind Size}" Style="{StaticResource OrionMonoMetaStyle}" />
-                                        </StackPanel>
-                                    </StackPanel>
-                                </Grid>
-                            </Border>
+                            <controls:AppCard App="{x:Bind}" Margin="0,0,12,12" />
                         </DataTemplate>
                     </GridView.ItemTemplate>
                 </GridView>
             </StackPanel>
 
-            <!-- Hidden Gems (PC, hidden when empty) -->
-            <StackPanel Spacing="8"
+            <!-- Hidden Gems (distinctive accent card border + GEM pill) -->
+            <StackPanel Spacing="10"
                         Visibility="{x:Bind ViewModel.HiddenGemsApps.Count, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
                 <TextBlock Text="Hidden Gems" Style="{StaticResource OrionSectionTitleStyle}" />
                 <GridView ItemsSource="{x:Bind ViewModel.HiddenGemsApps, Mode=OneWay}"
@@ -167,27 +166,23 @@
                           ItemClick="OnAppClicked">
                     <GridView.ItemTemplate>
                         <DataTemplate x:DataType="models:AppItem">
-                            <Border Width="310" Padding="12" Margin="0,0,12,12" CornerRadius="8"
-                                    Background="{ThemeResource OrionSurfaceBrush}"
-                                    BorderBrush="{ThemeResource OrionBorderBrush}" BorderThickness="1">
-                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-                                    <controls:AppIconControl SourceItem="{x:Bind}" IconSize="36" VerticalAlignment="Top" />
-                                    <StackPanel Grid.Column="1" Spacing="4">
-                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
-                                            <TextBlock Text="{x:Bind Name}" FontSize="14" FontWeight="SemiBold" Foreground="{ThemeResource OrionTextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
-                                            <Border Grid.Column="1" Style="{StaticResource OrionTagStyle}">
-                                                <TextBlock Text="{x:Bind Platform}" Style="{StaticResource OrionMonoMetaStyle}" FontSize="10" />
-                                            </Border>
-                                        </Grid>
-                                        <TextBlock Text="{x:Bind Author}" FontSize="12" Foreground="{ThemeResource OrionTextSecondaryBrush}" TextTrimming="CharacterEllipsis" />
-                                        <StackPanel Orientation="Horizontal" Spacing="4">
-                                            <TextBlock Text="{x:Bind Version}" Style="{StaticResource OrionMonoMetaStyle}" />
-                                            <TextBlock Text="·" Style="{StaticResource OrionMonoMetaStyle}" />
-                                            <TextBlock Text="{x:Bind Size}" Style="{StaticResource OrionMonoMetaStyle}" />
-                                        </StackPanel>
-                                    </StackPanel>
-                                </Grid>
-                            </Border>
+                            <controls:AppCard App="{x:Bind}" IsHighlighted="True" Margin="0,0,12,12" />
+                        </DataTemplate>
+                    </GridView.ItemTemplate>
+                </GridView>
+            </StackPanel>
+
+            <!-- Recommended for Windows -->
+            <StackPanel Spacing="10"
+                        Visibility="{x:Bind ViewModel.RecommendedApps.Count, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                <TextBlock Text="Recommended for Windows" Style="{StaticResource OrionSectionTitleStyle}" />
+                <GridView ItemsSource="{x:Bind ViewModel.RecommendedApps, Mode=OneWay}"
+                          SelectionMode="None"
+                          IsItemClickEnabled="True"
+                          ItemClick="OnAppClicked">
+                    <GridView.ItemTemplate>
+                        <DataTemplate x:DataType="models:AppItem">
+                            <controls:AppCard App="{x:Bind}" Margin="0,0,12,12" />
                         </DataTemplate>
                     </GridView.ItemTemplate>
                 </GridView>

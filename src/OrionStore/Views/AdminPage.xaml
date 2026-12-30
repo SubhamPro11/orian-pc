@@ -6,12 +6,12 @@
     xmlns:models="using:OrionStore.Models"
     Background="Transparent">
 
-    <ScrollViewer Padding="24,20" VerticalScrollBarVisibility="Auto">
-        <StackPanel Spacing="16" MaxWidth="980" HorizontalAlignment="Left">
-            <StackPanel Spacing="4">
+    <ScrollViewer Padding="28,22" VerticalScrollBarVisibility="Auto">
+        <StackPanel Spacing="20" MaxWidth="980" HorizontalAlignment="Left">
+            <StackPanel Spacing="2">
                 <TextBlock Text="Admin Publishing" Style="{StaticResource OrionPageTitleStyle}" />
                 <TextBlock Text="Sign in with GitHub Device Flow. Repository write permission is verified by GitHub before any publish."
-                           Foreground="{ThemeResource OrionTextSecondaryBrush}" />
+                           Style="{StaticResource OrionPageSubtitleStyle}" />
             </StackPanel>
 
             <InfoBar x:Name="StatusBanner" IsOpen="False" IsClosable="True" />
@@ -21,13 +21,13 @@
                 <StackPanel Spacing="12">
                     <TextBlock Text="GitHub Authentication &amp; Repository Access" Style="{StaticResource OrionSectionTitleStyle}" />
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
-                        <TextBox x:Name="RepoInput" Header="Catalog Repository (owner/repo)" Text="SubhamPro11/orian-pc" CornerRadius="4" />
-                        <TextBox x:Name="ClientIdInput" Grid.Column="1" Header="GitHub OAuth Client ID" PlaceholderText="Ov23li..." CornerRadius="4" />
+                        <TextBox x:Name="RepoInput" Header="Catalog Repository (owner/repo)" Text="SubhamPro11/orian-pc" CornerRadius="8" />
+                        <TextBox x:Name="ClientIdInput" Grid.Column="1" Header="GitHub OAuth Client ID" PlaceholderText="Ov23li..." CornerRadius="8" />
                     </Grid>
                     <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                        <Button x:Name="SignInBtn" Content="Sign in with GitHub" Style="{ThemeResource AccentButtonStyle}" CornerRadius="4" Click="OnSignInClicked" />
-                        <Button x:Name="VerifyAccessBtn" Content="Verify Access" CornerRadius="4" Click="OnVerifyAccessClicked" />
-                        <Button x:Name="SignOutBtn" Content="Sign Out" CornerRadius="4" Click="OnSignOutClicked" />
+                        <Button x:Name="SignInBtn" Content="Sign in with GitHub" Style="{ThemeResource AccentButtonStyle}" CornerRadius="8" Click="OnSignInClicked" />
+                        <Button x:Name="VerifyAccessBtn" Content="Verify Access" CornerRadius="8" Click="OnVerifyAccessClicked" />
+                        <Button x:Name="SignOutBtn" Content="Sign Out" CornerRadius="8" Click="OnSignOutClicked" />
                         <TextBlock x:Name="AuthStatusText" Text="Not signed in" Style="{StaticResource OrionMonoMetaStyle}" VerticalAlignment="Center" />
                     </StackPanel>
                     <Border x:Name="DeviceCodePanel" Visibility="Collapsed" Background="{ThemeResource OrionSubtleBrush}" BorderBrush="{ThemeResource OrionBorderBrush}" BorderThickness="1" CornerRadius="6" Padding="12">
@@ -35,7 +35,7 @@
                             <TextBlock Text="Enter this one-time code at GitHub:" Foreground="{ThemeResource OrionTextSecondaryBrush}" />
                             <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                                 <TextBlock x:Name="DeviceUserCodeText" FontSize="20" FontWeight="Bold" FontFamily="{StaticResource OrionMonoFont}" Foreground="{ThemeResource OrionAccentTextBrush}" />
-                                <Button Content="Copy &amp; Open GitHub" CornerRadius="4" Click="OnOpenDeviceVerificationClicked" />
+                                <Button Content="Copy &amp; Open GitHub" CornerRadius="8" Click="OnOpenDeviceVerificationClicked" />
                             </StackPanel>
                         </StackPanel>
                     </Border>
@@ -51,39 +51,39 @@
                         <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                             <TextBlock Text="Catalog App Entry (Add / Edit / Hide)" Style="{StaticResource OrionSectionTitleStyle}" />
                             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
-                                <Button Content="Load Remote Draft" CornerRadius="4" Click="OnLoadRemoteClicked" />
-                                <Button Content="New App" CornerRadius="4" Click="OnNewAppClicked" />
+                                <Button Content="Load Remote Draft" CornerRadius="8" Click="OnLoadRemoteClicked" />
+                                <Button Content="New App" CornerRadius="8" Click="OnNewAppClicked" />
                             </StackPanel>
                         </Grid>
 
-                        <ComboBox x:Name="ExistingAppsCombo" Header="Select Existing Entry" Width="320" CornerRadius="4"
+                        <ComboBox x:Name="ExistingAppsCombo" Header="Select Existing Entry" Width="320" CornerRadius="8"
                                   SelectionChanged="OnExistingAppSelected" />
 
                         <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
-                            <TextBox x:Name="AppIdBox" Header="App ID" PlaceholderText="e.g. vencord" CornerRadius="4" />
-                            <TextBox x:Name="AppNameBox" Grid.Column="1" Header="Name" PlaceholderText="e.g. Vencord" CornerRadius="4" />
+                            <TextBox x:Name="AppIdBox" Header="App ID" PlaceholderText="e.g. vencord" CornerRadius="8" />
+                            <TextBox x:Name="AppNameBox" Grid.Column="1" Header="Name" PlaceholderText="e.g. Vencord" CornerRadius="8" />
                         </Grid>
                         <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
-                            <TextBox x:Name="AppAuthorBox" Header="Author" CornerRadius="4" />
-                            <ComboBox x:Name="AppPlatformCombo" Grid.Column="1" Header="Platform" SelectedIndex="0" CornerRadius="4" HorizontalAlignment="Stretch">
+                            <TextBox x:Name="AppAuthorBox" Header="Author" CornerRadius="8" />
+                            <ComboBox x:Name="AppPlatformCombo" Grid.Column="1" Header="Platform" SelectedIndex="0" CornerRadius="8" HorizontalAlignment="Stretch">
                                 <x:String>PC</x:String>
                                 <x:String>Android</x:String>
                                 <x:String>TV</x:String>
                             </ComboBox>
-                            <TextBox x:Name="AppCategoryBox" Grid.Column="2" Header="Category" Text="Utility" CornerRadius="4" />
+                            <TextBox x:Name="AppCategoryBox" Grid.Column="2" Header="Category" Text="Utility" CornerRadius="8" />
                         </Grid>
                         <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
-                            <TextBox x:Name="AppGitHubBox" Header="GitHub Repo (owner/repo)" PlaceholderText="Vendicated/Vencord" CornerRadius="4" />
-                            <TextBox x:Name="AppWinGetBox" Grid.Column="1" Header="WinGet Package ID (optional)" PlaceholderText="Vendicated.Vencord" CornerRadius="4" />
+                            <TextBox x:Name="AppGitHubBox" Header="GitHub Repo (owner/repo)" PlaceholderText="Vendicated/Vencord" CornerRadius="8" />
+                            <TextBox x:Name="AppWinGetBox" Grid.Column="1" Header="WinGet Package ID (optional)" PlaceholderText="Vendicated.Vencord" CornerRadius="8" />
                         </Grid>
                         <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
-                            <TextBox x:Name="AppIconBox" Header="Icon URL (optional)" CornerRadius="4" />
-                            <TextBox x:Name="AppDownloadBox" Grid.Column="1" Header="Direct Download URL (optional)" CornerRadius="4" />
+                            <TextBox x:Name="AppIconBox" Header="Icon URL (optional)" CornerRadius="8" />
+                            <TextBox x:Name="AppDownloadBox" Grid.Column="1" Header="Direct Download URL (optional)" CornerRadius="8" />
                         </Grid>
-                        <TextBox x:Name="AppDescBox" Header="Description" AcceptsReturn="True" Height="64" CornerRadius="4" />
+                        <TextBox x:Name="AppDescBox" Header="Description" AcceptsReturn="True" Height="64" CornerRadius="8" />
                         <StackPanel Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
                             <ToggleSwitch x:Name="AppHiddenToggle" Header="Hide app from catalog" />
-                            <Button Content="Apply App to Draft" Style="{ThemeResource AccentButtonStyle}" VerticalAlignment="Bottom" CornerRadius="4" Click="OnApplyAppDraftClicked" />
+                            <Button Content="Apply App to Draft" Style="{ThemeResource AccentButtonStyle}" VerticalAlignment="Bottom" CornerRadius="8" Click="OnApplyAppDraftClicked" />
                         </StackPanel>
                     </StackPanel>
                 </Border>
@@ -93,14 +93,14 @@
                     <StackPanel Spacing="12">
                         <TextBlock Text="Notices &amp; Store Policy" Style="{StaticResource OrionSectionTitleStyle}" />
                         <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
-                            <TextBox x:Name="NoticeTitleBox" Header="Notice Title" CornerRadius="4" />
-                            <TextBox x:Name="MinStoreVersionBox" Grid.Column="1" Header="Minimum Store Version" PlaceholderText="e.g. 0.0.9" CornerRadius="4" />
+                            <TextBox x:Name="NoticeTitleBox" Header="Notice Title" CornerRadius="8" />
+                            <TextBox x:Name="MinStoreVersionBox" Grid.Column="1" Header="Minimum Store Version" PlaceholderText="e.g. 0.0.9" CornerRadius="8" />
                         </Grid>
-                        <TextBox x:Name="NoticeMessageBox" Header="Notice Message" AcceptsReturn="True" Height="60" CornerRadius="4" />
+                        <TextBox x:Name="NoticeMessageBox" Header="Notice Message" AcceptsReturn="True" Height="60" CornerRadius="8" />
                         <StackPanel Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
                             <ToggleSwitch x:Name="NoticeShowToggle" Header="Show Notice" />
                             <ToggleSwitch x:Name="MaintenanceToggle" Header="Maintenance Mode" />
-                            <Button Content="Apply Config to Draft" CornerRadius="4" VerticalAlignment="Bottom" Click="OnApplyConfigDraftClicked" />
+                            <Button Content="Apply Config to Draft" CornerRadius="8" VerticalAlignment="Bottom" Click="OnApplyConfigDraftClicked" />
                         </StackPanel>
                     </StackPanel>
                 </Border>
@@ -116,8 +116,8 @@
                             <TextBox x:Name="ConfigPreviewBox" Grid.Column="1" Header="catalog/config.json preview" AcceptsReturn="True" IsReadOnly="True" Height="180" FontFamily="{StaticResource OrionMonoFont}" FontSize="11" />
                         </Grid>
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                            <TextBox x:Name="CommitMsgBox" PlaceholderText="Commit message (e.g. Add Flow Launcher &amp; update notice)" CornerRadius="4" />
-                            <Button Grid.Column="1" Content="Publish to GitHub" Style="{ThemeResource AccentButtonStyle}" CornerRadius="4" Click="OnPublishClicked" />
+                            <TextBox x:Name="CommitMsgBox" PlaceholderText="Commit message (e.g. Add Flow Launcher &amp; update notice)" CornerRadius="8" />
+                            <Button Grid.Column="1" Content="Publish to GitHub" Style="{ThemeResource AccentButtonStyle}" CornerRadius="8" Click="OnPublishClicked" />
                         </Grid>
                     </StackPanel>
                 </Border>
@@ -128,8 +128,8 @@
                         <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                             <TextBlock Text="Catalog History &amp; Rollback" Style="{StaticResource OrionSectionTitleStyle}" />
                             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
-                                <Button Content="Refresh History" CornerRadius="4" Click="OnRefreshHistoryClicked" />
-                                <Button Content="Rollback to Selected" CornerRadius="4" Click="OnRollbackClicked" />
+                                <Button Content="Refresh History" CornerRadius="8" Click="OnRefreshHistoryClicked" />
+                                <Button Content="Rollback to Selected" CornerRadius="8" Click="OnRollbackClicked" />
                             </StackPanel>
                         </Grid>
                         <ListView x:Name="HistoryList" MaxHeight="200" SelectionMode="Single">

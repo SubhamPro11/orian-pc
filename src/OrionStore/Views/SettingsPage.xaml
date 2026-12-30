@@ -5,34 +5,37 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     Background="Transparent">
 
-    <ScrollViewer Padding="24,20" VerticalScrollBarVisibility="Auto">
-        <StackPanel Spacing="16" MaxWidth="760" HorizontalAlignment="Left">
-            <TextBlock Text="Settings" Style="{StaticResource OrionPageTitleStyle}" />
+    <ScrollViewer Padding="28,22" VerticalScrollBarVisibility="Auto">
+        <StackPanel Spacing="20" MaxWidth="780" HorizontalAlignment="Left">
+            <StackPanel Spacing="2">
+                <TextBlock Text="Settings" Style="{StaticResource OrionPageTitleStyle}" />
+                <TextBlock Text="Configure appearance, storage, credentials, and Orion Store updates." Style="{StaticResource OrionPageSubtitleStyle}" />
+            </StackPanel>
 
-            <!-- Theme & Install Location -->
-            <Border Style="{StaticResource OrionCardStyle}">
-                <StackPanel Spacing="12">
+            <!-- Appearance & Storage -->
+            <Border Style="{StaticResource OrionCardStyle}" Padding="20">
+                <StackPanel Spacing="14">
                     <TextBlock Text="Appearance &amp; Storage" Style="{StaticResource OrionSectionTitleStyle}" />
                     <ComboBox Header="Theme" SelectedValue="{x:Bind ViewModel.SelectedTheme, Mode=TwoWay}"
-                              SelectionChanged="OnThemeSelectionChanged" Width="200" CornerRadius="4">
+                              SelectionChanged="OnThemeSelectionChanged" Width="200" CornerRadius="8">
                         <x:String>Dark</x:String>
                         <x:String>Light</x:String>
                         <x:String>Default</x:String>
                     </ComboBox>
-                    <TextBox Header="Install Location" Text="{x:Bind ViewModel.InstallLocation, Mode=TwoWay}" CornerRadius="4" />
+                    <TextBox Header="Install Location" Text="{x:Bind ViewModel.InstallLocation, Mode=TwoWay}" CornerRadius="8" />
                     <ToggleSwitch Header="Auto-update PC apps" IsOn="{x:Bind ViewModel.AutoUpdateEnabled, Mode=TwoWay}" />
                 </StackPanel>
             </Border>
 
             <!-- GitHub Token (Windows Credential Manager) -->
-            <Border Style="{StaticResource OrionCardStyle}">
-                <StackPanel Spacing="12">
+            <Border Style="{StaticResource OrionCardStyle}" Padding="20">
+                <StackPanel Spacing="14">
                     <TextBlock Text="GitHub Personal Access Token" Style="{StaticResource OrionSectionTitleStyle}" />
                     <TextBlock Text="Stored in Windows Credential Manager. Increases GitHub API limit from 60/hr to 5,000/hr." Foreground="{ThemeResource OrionTextSecondaryBrush}" TextWrapping="Wrap" />
-                    <TextBox Header="Token" Text="{x:Bind ViewModel.GitHubTokenInput, Mode=TwoWay}" PlaceholderText="ghp_... or github_pat_..." CornerRadius="4" />
+                    <TextBox Header="Token" Text="{x:Bind ViewModel.GitHubTokenInput, Mode=TwoWay}" PlaceholderText="ghp_... or github_pat_..." CornerRadius="8" />
                     <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                        <Button Content="Save token" Style="{ThemeResource AccentButtonStyle}" CornerRadius="4" Command="{x:Bind ViewModel.SaveGitHubTokenCommand}" />
-                        <Button Content="Check rate limit" CornerRadius="4" Command="{x:Bind ViewModel.RefreshRateLimitCommand}" />
+                        <Button Content="Save token" Style="{ThemeResource AccentButtonStyle}" CornerRadius="8" Padding="14,7" Command="{x:Bind ViewModel.SaveGitHubTokenCommand}" />
+                        <Button Content="Check rate limit" CornerRadius="8" Padding="14,7" Command="{x:Bind ViewModel.RefreshRateLimitCommand}" />
                         <TextBlock Text="{x:Bind ViewModel.RateLimitStatus, Mode=OneWay}" Style="{StaticResource OrionMonoMetaStyle}" VerticalAlignment="Center" />
                     </StackPanel>
                     <TextBlock Text="{x:Bind ViewModel.SettingsStatusMessage, Mode=OneWay}" Style="{StaticResource OrionMonoMetaStyle}"
@@ -41,20 +44,20 @@
             </Border>
 
             <!-- Store Self-Update -->
-            <Border Style="{StaticResource OrionCardStyle}">
-                <StackPanel Spacing="10">
+            <Border Style="{StaticResource OrionCardStyle}" Padding="20">
+                <StackPanel Spacing="12">
                     <TextBlock Text="Orion Store Updates" Style="{StaticResource OrionSectionTitleStyle}" />
                     <TextBlock Text="Checks GitHub Releases (SubhamPro11/orian-pc) and verifies ECDSA-signed SHA-256 checksums before prompting to install."
                                Foreground="{ThemeResource OrionTextSecondaryBrush}" TextWrapping="Wrap" />
-                    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                        <Button Content="Check for Store Update" Style="{ThemeResource AccentButtonStyle}" CornerRadius="4" Click="OnCheckStoreUpdateClicked" />
+                    <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                        <Button Content="Check for Store Update" Style="{ThemeResource AccentButtonStyle}" CornerRadius="8" Padding="14,7" Click="OnCheckStoreUpdateClicked" />
                         <TextBlock x:Name="SelfUpdateStatusText" Text="" Style="{StaticResource OrionMonoMetaStyle}" VerticalAlignment="Center" />
                     </StackPanel>
                 </StackPanel>
             </Border>
 
             <!-- About -->
-            <Border Style="{StaticResource OrionCardStyle}">
+            <Border Style="{StaticResource OrionCardStyle}" Padding="20">
                 <StackPanel Spacing="6">
                     <TextBlock Text="About Orion Store" Style="{StaticResource OrionSectionTitleStyle}" />
                     <TextBlock Text="Native Windows 11 WinUI 3 client for Orion Store. Upstream project by RookieZ (RookieEnough/Orion-Store)." Foreground="{ThemeResource OrionTextSecondaryBrush}" TextWrapping="Wrap" />

@@ -15,6 +15,10 @@ public partial class App : Application
     {
         InitializeComponent();
         Services = ConfigureServices();
+        UnhandledException += (_, e) =>
+        {
+            Services.GetService<ILogService>()?.LogError("Unhandled UI exception", e.Exception);
+        };
     }
 
     private static IServiceProvider ConfigureServices()
@@ -71,7 +75,15 @@ public partial class App : Application
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
-        _window = new MainWindow();
-        _window.Activate();
+        try
+        {
+            _window = new MainWindow();
+            _window.Activate();
+        }
+        catch (Exception ex)
+        {
+            Services.GetService<ILogService>()?.LogError("OnLaunched failed", ex);
+            throw;
+        }
     }
 }

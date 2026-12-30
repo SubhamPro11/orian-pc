@@ -4,15 +4,20 @@ using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media.Animation;
+using OrionStore.Models;
 using OrionStore.ViewModels;
 using OrionStore.Views;
 using Windows.Graphics;
+using Windows.System;
 using WinRT.Interop;
 
 namespace OrionStore;
 
 public sealed partial class MainWindow : Window
 {
+    private readonly List<string> _recentSearches = [];
+
     public MainViewModel ViewModel { get; }
 
     public MainWindow()
@@ -68,10 +73,79 @@ public sealed partial class MainWindow : Window
         args.Handled = true;
     }
 
+    private void OnSearchTextChanged(AutoSuggestBox sender, AutoSuggestBoxTextChangedEventArgs args)
+    {
+        if (args.Reason != AutoSuggestionBoxTextChangeReason.UserInput) return;
+
+        var query = sender.Text?.Trim() ?? string.Empty;
+        if (string.IsNullOrEmpty(query))
+        {
+            sender.ItemsSource = _recentSearches.Take(5).ToList();
+            return;
+        }
+
+        var matches = ViewModel.AllApps
+            .Where(a => !a.Hidden &&
+                        (a.Name.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                         a.Author.Contains(query, StringComparison.OrdinalIgnoreCase)))
+            .Take(8)
+            .Select(a => $"{a.Name} — {a.Author}")
+            .ToList();
+
+        sender.ItemsSource = matches;
+    }
+
+    private void OnSearchSuggestionChosen(AutoSuggestBox sender, AutoSuggestBoxSuggestionChosenEventArgs args)
+    {
+        if (args.SelectedItem is not string selected) return;
+        var appName = selected.Split(" — ")[0];
+        var match = ViewModel.AllApps.FirstOrDefault(a => a.Name.Equals(appName, StringComparison.OrdinalIgnoreCase));
+        if (match != null)
+        {
+            RecordSearch(match.Name);
+            ViewModel.OpenAppDetail(match);
+        }
+        else
+        {
+            sender.Text = selected;
+            ViewModel.SearchQuery = selected;
+            NavigateByTag("Browse");
+        }
+    }
+
     private void OnSearchQuerySubmitted(AutoSuggestBox sender, AutoSuggestBoxQuerySubmittedEventArgs args)
     {
-        ViewModel.SearchQuery = args.QueryText;
+        var query = args.QueryText?.Trim() ?? string.Empty;
+        if (!string.IsNullOrWhiteSpace(query))
+        {
+            RecordSearch(query);
+        }
+
+        if (args.ChosenSuggestion is string chosen)
+        {
+            var appName = chosen.Split(" — ")[0];
+            var match = ViewModel.AllApps.FirstOrDefault(a => a.Name.Equals(appName, StringComparison.OrdinalIgnoreCase));
+            if (match != null)
+            {
+                ViewModel.OpenAppDetail(match);
+                return;
+            }
+        }
+
+        ViewModel.SearchQuery = query;
         NavigateByTag("Browse");
+    }
+
+    private void RecordSearch(string query)
+    {
+        _recentSearches.RemoveAll(s => s.Equals(query, StringComparison.OrdinalIgnoreCase));
+        _recentSearches.Insert(0, query);
+        if (_recentSearches.Count > 8) _recentSearches.RemoveAt(_recentSearches.Count - 1);
+    }
+
+    private async void OnOpenGitHubClicked(object sender, RoutedEventArgs e)
+    {
+        await Launcher.LaunchUriAsync(new Uri("https://github.com/SubhamPro11/orian-pc"));
     }
 
     private void OnNavSelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
@@ -86,7 +160,7 @@ public sealed partial class MainWindow : Window
     {
         if (tag == "AppDetail")
         {
-            ContentFrame.Navigate(typeof(AppDetailPage), parameter);
+            ContentFrame.Navigate(typeof(AppDetailPage), parameter, new DrillInNavigationTransitionInfo());
             return;
         }
         NavigateByTag(tag, parameter);
@@ -107,9 +181,24 @@ public sealed partial class MainWindow : Window
             _ => typeof(DiscoverPage)
         };
 
+        SyncSidebarSelection(tag);
+
         if (ContentFrame.CurrentSourcePageType != pageType || parameter != null)
         {
-            ContentFrame.Navigate(pageType, parameter);
+            ContentFrame.Navigate(pageType, parameter, new EntranceNavigationTransitionInfo());
+        }
+    }
+
+    private void SyncSidebarSelection(string tag)
+    {
+        var allItems = RootNavView.MenuItems
+            .Concat(RootNavView.FooterMenuItems)
+            .OfType<NavigationViewItem>();
+
+        var target = allItems.FirstOrDefault(i => string.Equals(i.Tag as string, tag, StringComparison.OrdinalIgnoreCase));
+        if (target != null && !ReferenceEquals(RootNavView.SelectedItem, target))
+        {
+            RootNavView.SelectedItem = target;
         }
     }
 }

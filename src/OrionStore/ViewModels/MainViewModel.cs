@@ -63,12 +63,15 @@ public sealed partial class MainViewModel : ObservableObject
     public ObservableCollection<AppItem> RecentlyUpdatedApps { get; } = [];
     public ObservableCollection<AppItem> MostStarredApps { get; } = [];
     public ObservableCollection<AppItem> HiddenGemsApps { get; } = [];
+    public ObservableCollection<AppItem> RecommendedApps { get; } = [];
+    public ObservableCollection<string> PopularCategories { get; } = [];
     [ObservableProperty] private AppItem? _featuredApp;
 
     // Browse filters
     [ObservableProperty] private PlatformType _selectedPlatform = PlatformType.PC;
     [ObservableProperty] private string _selectedCategory = "All";
     [ObservableProperty] private string _selectedSourceFilter = "All";
+    [ObservableProperty] private string _selectedSort = "Default";
     [ObservableProperty] private bool? _isListView = false;
 
     public ObservableCollection<string> Categories { get; } = ["All"];
@@ -219,6 +222,27 @@ public sealed partial class MainViewModel : ObservableObject
 
         HiddenGemsApps.Clear();
         foreach (var a in pcApps.Skip(7).Take(3)) HiddenGemsApps.Add(a);
+
+        RecommendedApps.Clear();
+        foreach (var a in pcApps.Skip(10).Take(6)) RecommendedApps.Add(a);
+
+        PopularCategories.Clear();
+        foreach (var cat in pcApps
+                     .Where(a => !string.IsNullOrWhiteSpace(a.Category))
+                     .GroupBy(a => a.Category, StringComparer.OrdinalIgnoreCase)
+                     .OrderByDescending(g => g.Count())
+                     .Take(8)
+                     .Select(g => g.First().Category))
+        {
+            PopularCategories.Add(cat);
+        }
+    }
+
+    public void BrowseCategory(string category)
+    {
+        SelectedPlatform = PlatformType.PC;
+        SelectedCategory = category;
+        NavigationRequested?.Invoke("Browse", null);
     }
 
     partial void OnSelectedPlatformChanged(PlatformType value)
@@ -230,6 +254,7 @@ public sealed partial class MainViewModel : ObservableObject
     }
     partial void OnSelectedCategoryChanged(string value) => ApplyBrowseFilters();
     partial void OnSelectedSourceFilterChanged(string value) => ApplyBrowseFilters();
+    partial void OnSelectedSortChanged(string value) => ApplyBrowseFilters();
 
     partial void OnSearchQueryChanged(string value)
     {
@@ -302,6 +327,14 @@ public sealed partial class MainViewModel : ObservableObject
         {
             query = query.Where(a => a.SourceProvider.ToString().Equals(SelectedSourceFilter, StringComparison.OrdinalIgnoreCase));
         }
+
+        query = SelectedSort switch
+        {
+            "Name (A–Z)" => query.OrderBy(a => a.Name, StringComparer.OrdinalIgnoreCase),
+            "Name (Z–A)" => query.OrderByDescending(a => a.Name, StringComparer.OrdinalIgnoreCase),
+            "Source" => query.OrderBy(a => a.SourceProvider.ToString(), StringComparer.OrdinalIgnoreCase).ThenBy(a => a.Name, StringComparer.OrdinalIgnoreCase),
+            _ => query
+        };
 
         foreach (var item in query.Take(120))
         {
