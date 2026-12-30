@@ -25,15 +25,20 @@ public partial class App : Application
     {
         var services = new ServiceCollection();
         services.AddSingleton<ILogService, FileLogService>();
-        services.AddSingleton(_ =>
+        services.AddSingleton<Models.DownloadOptions>();
+        services.AddSingleton<IDnsOverHttpsService>(sp =>
+            new DnsOverHttpsService(log: sp.GetRequiredService<ILogService>()));
+        services.AddSingleton(sp =>
         {
+            var opts = sp.GetRequiredService<Models.DownloadOptions>();
+            var doh = sp.GetRequiredService<IDnsOverHttpsService>();
             var handler = new SocketsHttpHandler
             {
                 ConnectTimeout = TimeSpan.FromSeconds(6),
                 AutomaticDecompression = System.Net.DecompressionMethods.All,
                 ConnectCallback = async (ctx, token) =>
                 {
-                    var ips = await System.Net.Dns.GetHostAddressesAsync(ctx.DnsEndPoint.Host, System.Net.Sockets.AddressFamily.InterNetwork, token);
+                    var ips = await doh.ResolveAsync(ctx.DnsEndPoint.Host, opts.UseDnsOverHttps, token);
                     var socket = new System.Net.Sockets.Socket(System.Net.Sockets.AddressFamily.InterNetwork, System.Net.Sockets.SocketType.Stream, System.Net.Sockets.ProtocolType.Tcp)
                     {
                         NoDelay = true

@@ -91,6 +91,14 @@ public sealed partial class MainViewModel : ObservableObject
     private bool _isCheckingUpdates;
     [ObservableProperty] private string _updatesStatusText = "Click Check updates to scan installed Windows apps.";
 
+    [ObservableProperty] private int _downloadParts = 4;
+    [ObservableProperty] private int _downloadSpeedLimitKBps;
+    [ObservableProperty] private bool _useDnsOverHttps;
+
+    partial void OnDownloadPartsChanged(int value) => _downloadService.Options.MaxParts = Math.Clamp(value, 1, 4);
+    partial void OnDownloadSpeedLimitKBpsChanged(int value) => _downloadService.Options.SpeedLimitKBps = Math.Max(0, value);
+    partial void OnUseDnsOverHttpsChanged(bool value) => _downloadService.Options.UseDnsOverHttps = value;
+
     public event Action<string, object?>? NavigationRequested;
     public event Action<ElementTheme>? ThemeChangeRequested;
 

@@ -36,5 +36,6 @@
     <Compile Include="..\..\src\OrionStore\Services\GitHubAuthService.cs" Link="Services\GitHubAuthService.cs" />
     <Compile Include="..\..\src\OrionStore\Services\AdminPublishService.cs" Link="Services\AdminPublishService.cs" />
     <Compile Include="..\..\src\OrionStore\Services\SelfUpdateService.cs" Link="Services\SelfUpdateService.cs" />
+    <Compile Include="..\..\src\OrionStore\Services\DnsOverHttpsService.cs" Link="Services\DnsOverHttpsService.cs" />
   </ItemGroup>
 </Project>

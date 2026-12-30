@@ -27,6 +27,39 @@
                 </StackPanel>
             </Border>
 
+            <!-- Downloads & Network -->
+            <Border Style="{StaticResource OrionCardStyle}" Padding="20">
+                <StackPanel Spacing="14">
+                    <TextBlock Text="Downloads &amp; Network" Style="{StaticResource OrionSectionTitleStyle}" />
+                    <Grid ColumnDefinitions="Auto,Auto" ColumnSpacing="16">
+                        <ComboBox Header="Parallel Download Parts" SelectedValue="{x:Bind ViewModel.DownloadParts, Mode=TwoWay}" Width="180" CornerRadius="8">
+                            <x:Int32>1</x:Int32>
+                            <x:Int32>2</x:Int32>
+                            <x:Int32>3</x:Int32>
+                            <x:Int32>4</x:Int32>
+                        </ComboBox>
+                        <NumberBox Grid.Column="1"
+                                   Header="Speed Limit (KB/s, 0 = Unlimited)"
+                                   Value="{x:Bind ViewModel.DownloadSpeedLimitKBps, Mode=TwoWay}"
+                                   Minimum="0"
+                                   Maximum="102400"
+                                   SpinButtonPlacementMode="Inline"
+                                   Width="240"
+                                   CornerRadius="8" />
+                    </Grid>
+                    <ToggleSwitch Header="Use DNS-over-HTTPS (Cloudflare &amp; Google)"
+                                  IsOn="{x:Bind ViewModel.UseDnsOverHttps, Mode=TwoWay}" />
+                    <TextBlock Text="Off by default. Used automatically to retry after a DNS failure, or always when enabled. Keeps full TLS certificate verification."
+                               FontSize="12" Foreground="{ThemeResource OrionTextSecondaryBrush}" TextWrapping="Wrap" />
+                    <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                        <Button x:Name="ConnectionTestBtn" Content="Test Connection" CornerRadius="8" Padding="14,7" Click="OnTestConnectionClicked" />
+                        <ProgressRing x:Name="ConnectionTestRing" IsActive="False" Width="18" Height="18" Visibility="Collapsed" />
+                        <TextBlock x:Name="ConnectionTestSummary" Text="" Style="{StaticResource OrionMonoMetaStyle}" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <TextBlock x:Name="ConnectionTestDetails" Text="" Style="{StaticResource OrionMonoMetaStyle}" Visibility="Collapsed" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+
             <!-- GitHub Token (Windows Credential Manager) -->
             <Border Style="{StaticResource OrionCardStyle}" Padding="20">
                 <StackPanel Spacing="14">

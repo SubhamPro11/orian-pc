@@ -11,14 +11,39 @@ public sealed partial class SettingsPage : Page
 {
     public MainViewModel ViewModel { get; }
     private readonly ISelfUpdateService _selfUpdate;
+    private readonly IDnsOverHttpsService _doh;
 
     public SettingsPage()
     {
         var services = ((App)Application.Current).Services;
         ViewModel = services.GetRequiredService<MainViewModel>();
         _selfUpdate = services.GetRequiredService<ISelfUpdateService>();
+        _doh = services.GetRequiredService<IDnsOverHttpsService>();
         InitializeComponent();
         SelfUpdateStatusText.Text = $"Current version: {_selfUpdate.CurrentStoreVersion}";
+    }
+
+    private async void OnTestConnectionClicked(object sender, RoutedEventArgs e)
+    {
+        ConnectionTestBtn.IsEnabled = false;
+        ConnectionTestRing.IsActive = true;
+        ConnectionTestRing.Visibility = Visibility.Visible;
+        ConnectionTestSummary.Text = "Testing DNS and catalog mirrors...";
+        ConnectionTestDetails.Visibility = Visibility.Collapsed;
+
+        try
+        {
+            var res = await _doh.RunConnectionTestAsync();
+            ConnectionTestSummary.Text = res.Summary;
+            ConnectionTestDetails.Text = res.Details;
+            ConnectionTestDetails.Visibility = Visibility.Visible;
+        }
+        finally
+        {
+            ConnectionTestBtn.IsEnabled = true;
+            ConnectionTestRing.IsActive = false;
+            ConnectionTestRing.Visibility = Visibility.Collapsed;
+        }
     }
 
     private void OnThemeSelectionChanged(object sender, SelectionChangedEventArgs e)
