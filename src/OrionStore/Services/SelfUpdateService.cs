@@ -44,7 +44,7 @@ public sealed class SelfUpdateService : ISelfUpdateService
     {
         try
         {
-            using var req = new HttpRequestMessage(HttpMethod.Get, $"https://api.github.com/repos/{ownerRepo}/releases?per_page=5");
+            using var req = new HttpRequestMessage(HttpMethod.Get, $"https://api.github.com/repos/{ownerRepo}/releases?per_page=15");
             req.Headers.UserAgent.ParseAdd("OrionStore-PC/1.0");
             req.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
 
@@ -58,7 +58,21 @@ public sealed class SelfUpdateService : ISelfUpdateService
             if (doc.RootElement.ValueKind != JsonValueKind.Array || doc.RootElement.GetArrayLength() == 0)
                 return new SelfUpdateInfo { Available = false };
 
-            var latest = doc.RootElement[0];
+            JsonElement? latestStable = null;
+            foreach (var rel in doc.RootElement.EnumerateArray())
+            {
+                bool isDraft = rel.TryGetProperty("draft", out var d) && d.ValueKind == JsonValueKind.True;
+                bool isPre = rel.TryGetProperty("prerelease", out var p) && p.ValueKind == JsonValueKind.True;
+                if (!isDraft && !isPre)
+                {
+                    latestStable = rel;
+                    break;
+                }
+            }
+
+            if (latestStable is not { } latest)
+                return new SelfUpdateInfo { Available = false };
+
             var tag = latest.TryGetProperty("tag_name", out var t) ? t.GetString()?.TrimStart('v', 'V') ?? "0.0.0" : "0.0.0";
             var htmlUrl = latest.TryGetProperty("html_url", out var h) ? h.GetString() : null;
 
@@ -103,17 +117,21 @@ public sealed class SelfUpdateService : ISelfUpdateService
                 return new SelfUpdateInfo { Available = false, ErrorMessage = $"No installer asset found for {arch}." };
             }
 
-            string? expectedSha256 = null;
-            bool sigVerified = false;
-            if (!string.IsNullOrWhiteSpace(checksumsUrl) && !string.IsNullOrWhiteSpace(checksumsSigUrl))
+            if (string.IsNullOrWhiteSpace(checksumsUrl) || string.IsNullOrWhiteSpace(checksumsSigUrl))
             {
-                var checksumBytes = await _http.GetByteArrayAsync(checksumsUrl, ct);
-                var sigText = await _http.GetStringAsync(checksumsSigUrl, ct);
-                sigVerified = _signatureService.VerifyDetachedSignature(checksumBytes, sigText);
-                if (sigVerified)
-                {
-                    expectedSha256 = ParseChecksumForAsset(Encoding.UTF8.GetString(checksumBytes), assetName);
-                }
+                return new SelfUpdateInfo { Available = false, ErrorMessage = "Release is missing signed checksum files." };
+            }
+
+            var checksumBytes = await _http.GetByteArrayAsync(checksumsUrl, ct);
+            var sigText = await _http.GetStringAsync(checksumsSigUrl, ct);
+            bool sigVerified = _signatureService.VerifyDetachedSignature(checksumBytes, sigText);
+            string? expectedSha256 = sigVerified
+                ? ParseChecksumForAsset(Encoding.UTF8.GetString(checksumBytes), assetName)
+                : null;
+
+            if (!sigVerified || string.IsNullOrWhiteSpace(expectedSha256))
+            {
+                return new SelfUpdateInfo { Available = false, ErrorMessage = "Release checksum signature is invalid or asset checksum is missing." };
             }
 
             return new SelfUpdateInfo
@@ -123,7 +141,7 @@ public sealed class SelfUpdateService : ISelfUpdateService
                 AssetName = assetName,
                 DownloadUrl = assetUrl,
                 ExpectedSha256 = expectedSha256,
-                IsChecksumVerified = sigVerified && !string.IsNullOrWhiteSpace(expectedSha256),
+                IsChecksumVerified = true,
                 ReleaseNotesUrl = htmlUrl
             };
         }

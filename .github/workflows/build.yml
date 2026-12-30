@@ -5,6 +5,11 @@ on:
     branches: [ main ]
     tags: [ 'v*' ]
   workflow_dispatch:
+    inputs:
+      release_version:
+        description: 'Optional release version (e.g. 1.2.3 or 1.2.3-beta.1). Leave empty for artifacts only.'
+        required: false
+        type: string
 
 permissions:
   contents: write
@@ -14,6 +19,7 @@ jobs:
     runs-on: windows-latest
     outputs:
       version: ${{ steps.ver.outputs.version }}
+      should_release: ${{ steps.ver.outputs.should_release }}
     strategy:
       fail-fast: false
       matrix:
@@ -38,12 +44,18 @@ jobs:
         id: ver
         shell: pwsh
         run: |
+          $shouldRelease = "false"
           if ("${{ github.ref }}" -match '^refs/tags/v(.+)$') {
             $v = $matches[1]
+            $shouldRelease = "true"
+          } elseif ("${{ github.event_name }}" -eq "workflow_dispatch" -and -not [string]::IsNullOrWhiteSpace("${{ github.event.inputs.release_version }}")) {
+            $v = "${{ github.event.inputs.release_version }}".Trim().TrimStart('v', 'V')
+            $shouldRelease = "true"
           } else {
             $v = "0.0.${{ github.run_number }}"
           }
           echo "version=$v" >> $env:GITHUB_OUTPUT
+          echo "should_release=$shouldRelease" >> $env:GITHUB_OUTPUT
 
       - name: Run unit tests (x64)
         if: matrix.arch == 'x64'
@@ -147,7 +159,7 @@ jobs:
 
   release:
     needs: build
-    if: success()
+    if: success() && needs.build.outputs.should_release == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Download all artifacts
@@ -173,7 +185,7 @@ jobs:
         with:
           tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('v{0}', needs.build.outputs.version) }}
           name: Orion Store v${{ needs.build.outputs.version }}
-          prerelease: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+          prerelease: ${{ contains(needs.build.outputs.version, '-') || startsWith(needs.build.outputs.version, '0.0.') }}
           files: artifacts/*
           generate_release_notes: true
         env:
