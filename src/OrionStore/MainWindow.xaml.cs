@@ -6,9 +6,12 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media.Animation;
 using OrionStore.Models;
+using OrionStore.Services;
 using OrionStore.ViewModels;
 using OrionStore.Views;
+using Windows.ApplicationModel.DataTransfer;
 using Windows.Graphics;
+using Windows.Storage;
 using Windows.System;
 using WinRT.Interop;
 
@@ -187,6 +190,49 @@ public sealed partial class MainWindow : Window
         {
             ContentFrame.Navigate(pageType, parameter, new EntranceNavigationTransitionInfo());
         }
+    }
+
+    public async void HandleLocalInstallerFile(string filePath)
+    {
+        if (string.IsNullOrWhiteSpace(filePath) || !File.Exists(filePath)) return;
+        if (CatalogParser.DeterminePackageType(filePath) == PackageType.Unknown) return;
+
+        NavigateByTag("Downloads");
+        await ViewModel.InstallLocalFileAsync(filePath, ConfirmLocalInstallAsync);
+    }
+
+    private void OnWindowDragOver(object sender, DragEventArgs e)
+    {
+        if (e.DataView.Contains(StandardDataFormats.StorageItems))
+        {
+            e.AcceptedOperation = DataPackageOperation.Copy;
+        }
+    }
+
+    private async void OnWindowDrop(object sender, DragEventArgs e)
+    {
+        if (!e.DataView.Contains(StandardDataFormats.StorageItems)) return;
+        var items = await e.DataView.GetStorageItemsAsync();
+        var file = items.OfType<StorageFile>()
+            .FirstOrDefault(f => CatalogParser.DeterminePackageType(f.Path) != PackageType.Unknown);
+        if (file != null)
+        {
+            HandleLocalInstallerFile(file.Path);
+        }
+    }
+
+    private async Task<bool> ConfirmLocalInstallAsync(string title, string message)
+    {
+        var dlg = new ContentDialog
+        {
+            Title = title,
+            Content = message,
+            PrimaryButtonText = "Install",
+            CloseButtonText = "Cancel",
+            DefaultButton = ContentDialogButton.Close,
+            XamlRoot = RootGrid.XamlRoot
+        };
+        return await dlg.ShowAsync() == ContentDialogResult.Primary;
     }
 
     private void SyncSidebarSelection(string tag)

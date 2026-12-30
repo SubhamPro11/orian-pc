@@ -83,8 +83,10 @@ public sealed partial class MainViewModel : ObservableObject
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "OrionStore", "Apps");
     [ObservableProperty] private bool _autoUpdateEnabled = true;
     [ObservableProperty] private string _gitHubTokenInput = string.Empty;
+    [ObservableProperty] private string _virusTotalKeyInput = string.Empty;
     [ObservableProperty] private string _rateLimitStatus = "Not checked";
     [ObservableProperty] private string _settingsStatusMessage = string.Empty;
+    [ObservableProperty] private string _vtStatusMessage = string.Empty;
     [ObservableProperty] private string? _winGetStatusMessage;
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(RefreshInstalledAndUpdatesCommand))]
@@ -161,6 +163,12 @@ public sealed partial class MainViewModel : ObservableObject
             }
 
             _ = RefreshInstalledAndUpdatesAsync();
+
+            var vtKey = _credentialService.GetVirusTotalApiKey();
+            if (!string.IsNullOrWhiteSpace(vtKey))
+            {
+                VirusTotalKeyInput = "•••••••• (saved in Credential Manager)";
+            }
 
             var token = _credentialService.GetGitHubToken();
             if (!string.IsNullOrWhiteSpace(token))
@@ -375,6 +383,20 @@ public sealed partial class MainViewModel : ObservableObject
             _ => ElementTheme.Default
         };
         ThemeChangeRequested?.Invoke(theme);
+    }
+
+    [RelayCommand]
+    public void SaveVirusTotalKey()
+    {
+        if (VirusTotalKeyInput.StartsWith("••", StringComparison.Ordinal))
+        {
+            VtStatusMessage = "Enter a new key to replace the saved VirusTotal key.";
+            return;
+        }
+        _credentialService.SaveVirusTotalApiKey(VirusTotalKeyInput);
+        VtStatusMessage = string.IsNullOrWhiteSpace(VirusTotalKeyInput)
+            ? "VirusTotal API key cleared from Windows Credential Manager."
+            : "VirusTotal API key saved to Windows Credential Manager.";
     }
 
     [RelayCommand]
@@ -674,6 +696,30 @@ public sealed partial class MainViewModel : ObservableObject
 
     public Task<bool> InstallDownloadedAsync(DownloadItem item, Func<string, string, Task<bool>> confirmAsync)
         => _installerService.InstallAsync(item, InstallLocation, confirmAsync);
+
+    public async Task<bool> InstallLocalFileAsync(string filePath, Func<string, string, Task<bool>> confirmAsync)
+    {
+        var pkgType = CatalogParser.DeterminePackageType(filePath);
+        if (pkgType == PackageType.Unknown) return false;
+
+        var fileName = Path.GetFileName(filePath);
+        var item = new DownloadItem
+        {
+            AppId = $"local:{Path.GetFileNameWithoutExtension(fileName)}",
+            AppName = Path.GetFileNameWithoutExtension(fileName),
+            Version = "Local",
+            FileName = fileName,
+            LocalFilePath = filePath,
+            PackageType = pkgType,
+            Status = DownloadStatus.Completed,
+            StatusDetail = "Local file"
+        };
+
+        DownloadQueue.Insert(0, item);
+        var ok = await _installerService.InstallAsync(item, InstallLocation, confirmAsync);
+        if (ok) await RefreshInstalledAndUpdatesAsync();
+        return ok;
+    }
 
     public async Task BatchUninstallSelectedAsync(Func<string, string, Task<bool>> confirmAsync)
     {

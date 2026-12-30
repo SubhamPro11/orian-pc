@@ -9,7 +9,8 @@
         <MicaBackdrop />
     </Window.SystemBackdrop>
 
-    <Grid x:Name="RootGrid" RequestedTheme="Dark" Background="{ThemeResource OrionMicaBaseBrush}" KeyboardAcceleratorPlacementMode="Hidden">
+    <Grid x:Name="RootGrid" RequestedTheme="Dark" Background="{ThemeResource OrionMicaBaseBrush}" KeyboardAcceleratorPlacementMode="Hidden"
+          AllowDrop="True" DragOver="OnWindowDragOver" Drop="OnWindowDrop">
         <Grid.KeyboardAccelerators>
             <KeyboardAccelerator Key="K" Modifiers="Control" Invoked="OnFocusSearchAccelerator" />
         </Grid.KeyboardAccelerators>

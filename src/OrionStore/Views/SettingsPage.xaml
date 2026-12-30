@@ -60,6 +60,19 @@
                 </StackPanel>
             </Border>
 
+            <!-- VirusTotal API Key (Windows Credential Manager) -->
+            <Border Style="{StaticResource OrionCardStyle}" Padding="20">
+                <StackPanel Spacing="12">
+                    <TextBlock Text="VirusTotal Hash Lookup (Optional)" Style="{StaticResource OrionSectionTitleStyle}" />
+                    <TextBlock Text="Privacy: Only the file's SHA-256 hash is sent to virustotal.com. Your API key is stored in Windows Credential Manager, never logged, and only sent to https://www.virustotal.com." Foreground="{ThemeResource OrionTextSecondaryBrush}" TextWrapping="Wrap" />
+                    <TextBox Header="API Key" Text="{x:Bind ViewModel.VirusTotalKeyInput, Mode=TwoWay}" PlaceholderText="Your free VirusTotal v3 API key" CornerRadius="8" />
+                    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <Button Content="Save key" Style="{ThemeResource AccentButtonStyle}" CornerRadius="8" Padding="14,7" Command="{x:Bind ViewModel.SaveVirusTotalKeyCommand}" />
+                        <TextBlock Text="{x:Bind ViewModel.VtStatusMessage, Mode=OneWay}" Style="{StaticResource OrionMonoMetaStyle}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
             <!-- GitHub Token (Windows Credential Manager) -->
             <Border Style="{StaticResource OrionCardStyle}" Padding="20">
                 <StackPanel Spacing="14">

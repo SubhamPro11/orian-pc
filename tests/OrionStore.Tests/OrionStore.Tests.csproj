@@ -37,5 +37,7 @@
     <Compile Include="..\..\src\OrionStore\Services\AdminPublishService.cs" Link="Services\AdminPublishService.cs" />
     <Compile Include="..\..\src\OrionStore\Services\SelfUpdateService.cs" Link="Services\SelfUpdateService.cs" />
     <Compile Include="..\..\src\OrionStore\Services\DnsOverHttpsService.cs" Link="Services\DnsOverHttpsService.cs" />
+    <Compile Include="..\..\src\OrionStore\Services\AuthenticodeService.cs" Link="Services\AuthenticodeService.cs" />
+    <Compile Include="..\..\src\OrionStore\Services\VirusTotalService.cs" Link="Services\VirusTotalService.cs" />
   </ItemGroup>
 </Project>

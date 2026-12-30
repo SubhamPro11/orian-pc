@@ -208,5 +208,8 @@ public sealed class AdminAndSecurityTests : IDisposable
         public string? GetAdminToken() => _adminToken;
         public void SaveAdminToken(string token) => _adminToken = token;
         public void ClearAdminToken() => _adminToken = null;
+        public string? GetVirusTotalApiKey() => null;
+        public void SaveVirusTotalApiKey(string apiKey) { }
+        public void ClearVirusTotalApiKey() { }
     }
 }

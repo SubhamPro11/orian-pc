@@ -3,6 +3,8 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using OrionStore.Models;
 using OrionStore.ViewModels;
+using Windows.Storage.Pickers;
+using WinRT.Interop;
 
 namespace OrionStore.Views;
 
@@ -14,6 +16,27 @@ public sealed partial class DownloadsPage : Page
     {
         ViewModel = ((App)Application.Current).Services.GetRequiredService<MainViewModel>();
         InitializeComponent();
+    }
+
+    private async void OnPickLocalFileClicked(object sender, RoutedEventArgs e)
+    {
+        var picker = new FileOpenPicker();
+        picker.FileTypeFilter.Add(".exe");
+        picker.FileTypeFilter.Add(".msi");
+        picker.FileTypeFilter.Add(".msix");
+        picker.FileTypeFilter.Add(".msixbundle");
+        picker.FileTypeFilter.Add(".zip");
+
+        if (Application.Current is App app && app.MainWindowHandle != IntPtr.Zero)
+        {
+            InitializeWithWindow.Initialize(picker, app.MainWindowHandle);
+        }
+
+        var file = await picker.PickSingleFileAsync();
+        if (file != null)
+        {
+            await ViewModel.InstallLocalFileAsync(file.Path, ConfirmDialogAsync);
+        }
     }
 
     private void OnPauseClicked(object sender, RoutedEventArgs e)

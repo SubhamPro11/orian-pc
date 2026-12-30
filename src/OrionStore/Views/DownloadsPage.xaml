@@ -8,10 +8,13 @@
     Background="Transparent">
 
     <Grid RowDefinitions="Auto,*" Padding="28,22" RowSpacing="16">
-        <StackPanel Spacing="2">
-            <TextBlock Text="Downloads" Style="{StaticResource OrionPageTitleStyle}" />
-            <TextBlock Text="Queue, progress, pause, cancel, retry, and SHA-256 verification." Style="{StaticResource OrionPageSubtitleStyle}" />
-        </StackPanel>
+        <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+            <StackPanel Spacing="2">
+                <TextBlock Text="Downloads" Style="{StaticResource OrionPageTitleStyle}" />
+                <TextBlock Text="Queue, progress, pause, cancel, retry, and SHA-256 verification. Drag &amp; drop a local installer anywhere." Style="{StaticResource OrionPageSubtitleStyle}" />
+            </StackPanel>
+            <Button Grid.Column="1" Content="Install local file..." CornerRadius="8" Padding="14,7" Click="OnPickLocalFileClicked" />
+        </Grid>
 
         <Border Grid.Row="1" Style="{StaticResource OrionCardStyle}" VerticalAlignment="Top" Padding="24"
                 Visibility="{x:Bind ViewModel.DownloadQueue.Count, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Inverse}">

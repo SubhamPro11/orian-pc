@@ -10,6 +10,7 @@ public partial class App : Application
     private Window? _window;
 
     public IServiceProvider Services { get; }
+    public IntPtr MainWindowHandle => _window != null ? WinRT.Interop.WindowNative.GetWindowHandle(_window) : IntPtr.Zero;
 
     public App()
     {
@@ -70,25 +71,67 @@ public partial class App : Application
         services.AddSingleton<IAdminPublishService, AdminPublishService>();
         services.AddSingleton<ISelfUpdateService, SelfUpdateService>();
         services.AddSingleton<IReleaseService, ReleaseService>();
+        services.AddSingleton<IAuthenticodeService>(_ => new AuthenticodeService());
+        services.AddSingleton<IVirusTotalService, VirusTotalService>();
         services.AddSingleton<IDownloadService, DownloadService>();
-        services.AddSingleton<IInstallerService, InstallerService>();
+        services.AddSingleton<IInstallerService>(sp =>
+            new InstallerService(
+                authenticode: sp.GetRequiredService<IAuthenticodeService>(),
+                virusTotal: sp.GetRequiredService<IVirusTotalService>()));
         services.AddSingleton<IInstalledAppsService, InstalledAppsService>();
         services.AddSingleton<IWinGetService, WinGetService>();
         services.AddSingleton<MainViewModel>();
         return services.BuildServiceProvider();
     }
 
-    protected override void OnLaunched(LaunchActivatedEventArgs args)
+    protected override async void OnLaunched(LaunchActivatedEventArgs args)
     {
         try
         {
-            _window = new MainWindow();
+            var mainInstance = Microsoft.Windows.AppLifecycle.AppInstance.FindOrRegisterForKey("OrionStoreMain");
+            if (!mainInstance.IsCurrent)
+            {
+                var currentArgs = Microsoft.Windows.AppLifecycle.AppInstance.GetCurrent().GetActivatedEventArgs();
+                await mainInstance.RedirectActivationToAsync(currentArgs);
+                Environment.Exit(0);
+                return;
+            }
+
+            mainInstance.Activated += (_, activatedArgs) =>
+            {
+                if (_window is MainWindow existingMw &&
+                    activatedArgs.Data is Windows.ApplicationModel.Activation.ILaunchActivatedEventArgs launchArgs &&
+                    !string.IsNullOrWhiteSpace(launchArgs.Arguments))
+                {
+                    var forwardedPath = ExtractFilePathFromArgs(launchArgs.Arguments);
+                    if (!string.IsNullOrWhiteSpace(forwardedPath))
+                    {
+                        existingMw.DispatcherQueue.TryEnqueue(() => existingMw.HandleLocalInstallerFile(forwardedPath));
+                    }
+                }
+            };
+
+            var mw = new MainWindow();
+            _window = mw;
             _window.Activate();
+
+            var cliPath = Environment.GetCommandLineArgs().Skip(1)
+                .FirstOrDefault(a => !a.StartsWith("--", StringComparison.Ordinal) && File.Exists(a));
+            if (!string.IsNullOrWhiteSpace(cliPath))
+            {
+                mw.DispatcherQueue.TryEnqueue(() => mw.HandleLocalInstallerFile(cliPath));
+            }
         }
         catch (Exception ex)
         {
             Services.GetService<ILogService>()?.LogError("OnLaunched failed", ex);
             throw;
         }
+    }
+
+    private static string? ExtractFilePathFromArgs(string rawArgs)
+    {
+        var trimmed = rawArgs.Trim().Trim('"');
+        return !string.IsNullOrWhiteSpace(trimmed) && File.Exists(trimmed) ? trimmed : null;
     }
 }
