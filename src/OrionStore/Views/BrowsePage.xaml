@@ -5,6 +5,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:OrionStore.Controls"
     xmlns:models="using:OrionStore.Models"
+    NavigationCacheMode="Required"
     Background="Transparent">
 
     <Grid RowDefinitions="Auto,*" Padding="28,22" RowSpacing="16">
@@ -25,12 +26,20 @@
             <StackPanel Orientation="Horizontal" Spacing="12">
                 <ComboBox Header="Category" ItemsSource="{x:Bind ViewModel.Categories, Mode=OneWay}"
                           SelectedValue="{x:Bind ViewModel.SelectedCategory, Mode=TwoWay}" Width="180" CornerRadius="8" />
-                <ComboBox Header="Source" SelectedValue="{x:Bind ViewModel.SelectedSourceFilter, Mode=TwoWay}" Width="150" CornerRadius="8">
+                <ComboBox Header="Source" SelectedValue="{x:Bind ViewModel.SelectedSourceFilter, Mode=TwoWay}" Width="140" CornerRadius="8">
                     <x:String>All</x:String>
                     <x:String>GitHub</x:String>
                     <x:String>GitLab</x:String>
                     <x:String>Codeberg</x:String>
                     <x:String>WinGet</x:String>
+                </ComboBox>
+                <ComboBox Header="License" ItemsSource="{x:Bind ViewModel.Licenses, Mode=OneWay}"
+                          SelectedValue="{x:Bind ViewModel.SelectedLicenseFilter, Mode=TwoWay}" Width="130" CornerRadius="8" />
+                <ComboBox Header="Stream" SelectedValue="{x:Bind ViewModel.SelectedStreamFilter, Mode=TwoWay}" Width="120" CornerRadius="8">
+                    <x:String>All</x:String>
+                    <x:String>Stable</x:String>
+                    <x:String>Beta</x:String>
+                    <x:String>Nightly</x:String>
                 </ComboBox>
                 <ComboBox Header="Sort" SelectedValue="{x:Bind ViewModel.SelectedSort, Mode=TwoWay}" Width="150" CornerRadius="8">
                     <x:String>Default</x:String>
@@ -40,6 +49,8 @@
                 </ComboBox>
                 <ToggleButton Content="List View" VerticalAlignment="Bottom" CornerRadius="8" Padding="12,6"
                               IsChecked="{x:Bind ViewModel.IsListView, Mode=TwoWay}" />
+                <ToggleButton Content="Compact" VerticalAlignment="Bottom" CornerRadius="8" Padding="12,6"
+                              IsChecked="{x:Bind ViewModel.IsCompactDensity, Mode=TwoWay}" />
             </StackPanel>
         </StackPanel>
 

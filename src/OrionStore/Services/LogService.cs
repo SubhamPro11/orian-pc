@@ -26,8 +26,12 @@ public sealed partial class FileLogService : ILogService
         _logPath = Path.Combine(dir, "orion.log");
     }
 
-    public static string RedactSecrets(string text) =>
-        string.IsNullOrEmpty(text) ? text : SecretPattern().Replace(text, "[REDACTED]");
+    public static string RedactSecrets(string text)
+    {
+        if (string.IsNullOrEmpty(text)) return text;
+        var stripped = DownloadProgressHelper.StripQueryString(text);
+        return SecretPattern().Replace(stripped, "[REDACTED]");
+    }
 
     public void LogInfo(string message) => Write("INFO", message);
 

@@ -40,6 +40,7 @@ public sealed class AppItem
     public string? WinGetIconUrl { get; set; }
     public bool Hidden { get; init; }
     public string Category { get; init; } = "Utility";
+    public string License { get; init; } = string.Empty;
     public List<string> Tags { get; init; } = [];
     public PlatformType Platform { get; init; } = PlatformType.Unknown;
     public string Size { get; init; } = string.Empty;

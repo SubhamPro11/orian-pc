@@ -63,6 +63,35 @@
                 </StackPanel>
             </StackPanel>
 
+            <!-- Updates Available -->
+            <Border Style="{StaticResource OrionCardStyle}"
+                    Padding="16"
+                    Visibility="{x:Bind ViewModel.HasUpdates, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                <StackPanel Spacing="10">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <TextBlock Text="Updates Available" Style="{StaticResource OrionSectionTitleStyle}" />
+                            <Border Style="{StaticResource OrionTagStyle}">
+                                <TextBlock Text="{x:Bind ViewModel.UpdatesCount, Mode=OneWay}" Style="{StaticResource OrionMonoMetaStyle}" FontSize="11" />
+                            </Border>
+                        </StackPanel>
+                        <Button Grid.Column="1" Content="Open Updates" Style="{ThemeResource AccentButtonStyle}" CornerRadius="{StaticResource OrionControlRadius}" Padding="14,7" Click="OnOpenUpdatesClicked" />
+                    </Grid>
+                    <ItemsRepeater ItemsSource="{x:Bind ViewModel.TopUpdatePreview, Mode=OneWay}">
+                        <ItemsRepeater.Layout>
+                            <StackLayout Orientation="Horizontal" Spacing="8" />
+                        </ItemsRepeater.Layout>
+                        <ItemsRepeater.ItemTemplate>
+                            <DataTemplate x:DataType="models:UpdateItem">
+                                <Border Style="{StaticResource OrionTagStyle}" Padding="10,6">
+                                    <TextBlock Text="{x:Bind CatalogApp.Name}" Style="{StaticResource OrionMonoMetaStyle}" />
+                                </Border>
+                            </DataTemplate>
+                        </ItemsRepeater.ItemTemplate>
+                    </ItemsRepeater>
+                </StackPanel>
+            </Border>
+
             <!-- Hero Featured Application -->
             <Border CornerRadius="{StaticResource OrionCardRadius}"
                     Background="{ThemeResource OrionSurfaceElevatedBrush}"

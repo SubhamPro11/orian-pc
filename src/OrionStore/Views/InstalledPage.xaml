@@ -7,7 +7,7 @@
     xmlns:models="using:OrionStore.Models"
     Background="Transparent">
 
-    <Grid RowDefinitions="Auto,*" Padding="28,22" RowSpacing="16">
+    <Grid RowDefinitions="Auto,Auto,*" Padding="28,22" RowSpacing="16">
         <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
             <StackPanel Spacing="2">
                 <TextBlock Text="Installed" Style="{StaticResource OrionPageTitleStyle}" />
@@ -21,7 +21,18 @@
             </StackPanel>
         </Grid>
 
-        <Border Grid.Row="1" Style="{StaticResource OrionCardStyle}" VerticalAlignment="Top" Padding="24"
+        <InfoBar x:Name="UninstallUndoBar"
+                 Grid.Row="1"
+                 Severity="Informational"
+                 IsOpen="False"
+                 IsClosable="True"
+                 Title="Uninstall completed">
+            <InfoBar.ActionButton>
+                <Button x:Name="UndoReinstallBtn" Content="Undo (Reinstall)" Visibility="Collapsed" Click="OnUndoReinstallClicked" />
+            </InfoBar.ActionButton>
+        </InfoBar>
+
+        <Border Grid.Row="2" Style="{StaticResource OrionCardStyle}" VerticalAlignment="Top" Padding="24"
                 Visibility="{x:Bind ViewModel.InstalledApps.Count, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Inverse}">
             <StackPanel Spacing="6">
                 <TextBlock Text="No installed applications found" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource OrionTextPrimaryBrush}" />
@@ -29,7 +40,7 @@
             </StackPanel>
         </Border>
 
-        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
             <ListView ItemsSource="{x:Bind ViewModel.InstalledApps, Mode=OneWay}" SelectionMode="None">
                 <ListView.ItemTemplate>
                     <DataTemplate x:DataType="models:InstalledAppInfo">

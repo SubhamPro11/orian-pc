@@ -59,6 +59,32 @@ public sealed partial class DownloadsPage : Page
         if (sender is Button b && b.Tag is Guid id) ViewModel.CancelDownload(id);
     }
 
+    private async void OnOpenFolderClicked(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button b && b.Tag is string path && !string.IsNullOrWhiteSpace(path))
+        {
+            var dir = Path.GetDirectoryName(path);
+            if (File.Exists(path))
+            {
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = true });
+                return;
+            }
+            if (!string.IsNullOrWhiteSpace(dir) && Directory.Exists(dir))
+            {
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", $"\"{dir}\"") { UseShellExecute = true });
+                return;
+            }
+
+            await new ContentDialog
+            {
+                Title = "File not found",
+                Content = "The downloaded file and its folder are no longer on disk.",
+                CloseButtonText = "OK",
+                XamlRoot = this.XamlRoot
+            }.ShowAsync();
+        }
+    }
+
     private async void OnInstallClicked(object sender, RoutedEventArgs e)
     {
         if (sender is Button b && b.Tag is DownloadItem item)

@@ -254,9 +254,10 @@ public sealed class DownloadService : IDownloadService
         }
         catch (Exception ex)
         {
+            var safeMsg = DownloadProgressHelper.StripQueryString(ex.Message);
             item.Status = DownloadStatus.Failed;
-            item.ErrorMessage = ex.Message;
-            item.StatusDetail = $"Failed: {ex.Message}";
+            item.ErrorMessage = safeMsg;
+            item.StatusDetail = $"Failed: {safeMsg}";
         }
         finally
         {
@@ -594,15 +595,16 @@ public sealed class DownloadService : IDownloadService
                 item.BytesDownloaded = totalRead;
 
                 var elapsedSec = Math.Max(0.25, sw.Elapsed.TotalSeconds);
-                var speedKb = totalRead / 1024.0 / elapsedSec;
+                var (_, speedEta) = DownloadProgressHelper.ComputeSmoothedSpeedAndEta(0, totalRead, elapsedSec, totalRead, item.TotalBytes);
+                item.SpeedAndEta = speedEta;
                 if (item.TotalBytes is > 0)
                 {
                     item.ProgressPercent = Math.Min(100, (double)totalRead / item.TotalBytes.Value * 100.0);
-                    item.StatusDetail = $"{item.ProgressPercent:F0}% · {speedKb:F0} KB/s";
+                    item.StatusDetail = $"{item.ProgressPercent:F0}%";
                 }
                 else
                 {
-                    item.StatusDetail = $"{totalRead / 1024.0:F0} KB · {speedKb:F0} KB/s";
+                    item.StatusDetail = $"{totalRead / 1024.0:F0} KB";
                 }
             }
         }

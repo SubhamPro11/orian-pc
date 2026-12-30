@@ -28,8 +28,67 @@ public sealed partial class AppDetailPage : Page
         if (e.Parameter is AppItem item)
         {
             CurrentApp = item;
+            UpdatePrimaryActionState();
+            var sha = item.Variants.FirstOrDefault()?.Sha256;
+            ChecksumText.Text = string.IsNullOrWhiteSpace(sha) ? "No checksum published" : sha;
+            CheckVtBtn.IsEnabled = !string.IsNullOrWhiteSpace(sha);
+            SecurityResultText.Text = string.IsNullOrWhiteSpace(sha)
+                ? "No published checksum to query. Authenticode will be checked when installing."
+                : "Ready for on-demand VirusTotal SHA-256 lookup.";
+
+            var safeShots = ScreenshotCacheService.FilterAllowedUrls(item.Screenshots);
+            ScreenshotsFlipView.ItemsSource = safeShots;
+            ScreenshotsCard.Visibility = safeShots.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+
             Bindings.Update();
             await LoadReleaseNotesAsync(item);
+        }
+    }
+
+    private void UpdatePrimaryActionState()
+    {
+        var state = AppDetailLogic.ResolvePrimaryAction(
+            CurrentApp.IsPcApp,
+            CurrentApp.Id,
+            CurrentApp.Name,
+            MainVm.DownloadQueue,
+            MainVm.AvailableUpdates,
+            MainVm.InstalledApps);
+        PrimaryActionBtn.Content = state.Label;
+        ReinstallBtn.Visibility = state.CanReinstall ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void OnScreenshotFailed(object sender, ExceptionRoutedEventArgs e)
+    {
+        if (sender is Image img)
+            img.Visibility = Visibility.Collapsed;
+    }
+
+    private async void OnCheckVirusTotalClicked(object sender, RoutedEventArgs e)
+    {
+        var sha = CurrentApp.Variants.FirstOrDefault()?.Sha256;
+        if (string.IsNullOrWhiteSpace(sha)) return;
+
+        var vt = ((App)Application.Current).Services.GetService<IVirusTotalService>();
+        if (vt == null)
+        {
+            SecurityResultText.Text = "VirusTotal service unavailable.";
+            return;
+        }
+
+        CheckVtBtn.IsEnabled = false;
+        VtRing.IsActive = true;
+        VtRing.Visibility = Visibility.Visible;
+        try
+        {
+            var res = await vt.LookupHashAsync(sha);
+            SecurityResultText.Text = res.Summary;
+        }
+        finally
+        {
+            CheckVtBtn.IsEnabled = true;
+            VtRing.IsActive = false;
+            VtRing.Visibility = Visibility.Collapsed;
         }
     }
 
@@ -45,9 +104,7 @@ public sealed partial class AppDetailPage : Page
             {
                 if (!string.IsNullOrWhiteSpace(latest.Version))
                     LatestVersionText.Text = latest.Version;
-                ReleaseNotesText.Text = string.IsNullOrWhiteSpace(latest.ReleaseNotes)
-                    ? "No release notes provided for this version."
-                    : latest.ReleaseNotes;
+                ReleaseNotesText.Text = ChangelogFormatter.FormatSafe(latest.ReleaseNotes);
             }
             else
             {

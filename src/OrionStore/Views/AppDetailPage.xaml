@@ -8,7 +8,7 @@
 
     <ScrollViewer Padding="28,22" VerticalScrollBarVisibility="Auto">
         <StackPanel Spacing="20" MaxWidth="1060" HorizontalAlignment="Left">
-            <Button Content="← Back" CornerRadius="8" Padding="12,6" Click="OnBackClicked" />
+            <Button Content="← Back" CornerRadius="{StaticResource OrionControlRadius}" Padding="12,6" Click="OnBackClicked" />
 
             <!-- Hero Header Card -->
             <Border Style="{StaticResource OrionCardStyle}" Padding="24">
@@ -33,21 +33,14 @@
                             <TextBlock Text="·" Foreground="{ThemeResource OrionTextTertiaryBrush}" />
                             <TextBlock Text="{x:Bind CurrentApp.Size, Mode=OneWay}" Style="{StaticResource OrionMonoMetaStyle}" VerticalAlignment="Center" />
                         </StackPanel>
-                        <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,0">
-                            <ComboBox Width="140" SelectedIndex="0" CornerRadius="8">
-                                <x:String>Stable</x:String>
-                                <x:String>Beta</x:String>
-                                <x:String>Nightly</x:String>
-                            </ComboBox>
-                            <Button Content="Open Source" CornerRadius="8" Click="OnOpenRepoClicked" />
-                        </StackPanel>
                     </StackPanel>
 
-                    <!-- PC Install Action -->
+                    <!-- Dynamic PC Primary Action -->
                     <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center"
                                 Visibility="{x:Bind CurrentApp.IsPcApp, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
-                        <Button Content="Install" Style="{ThemeResource AccentButtonStyle}" CornerRadius="8" Padding="20,9" FontWeight="SemiBold" Click="OnInstallClicked" />
-                        <Button Content="Copy link" CornerRadius="8" Padding="12,9" Click="OnCopyLinkClicked" />
+                        <Button x:Name="PrimaryActionBtn" Content="Install" Style="{ThemeResource AccentButtonStyle}" CornerRadius="{StaticResource OrionControlRadius}" Padding="20,9" FontWeight="SemiBold" Click="OnInstallClicked" />
+                        <Button x:Name="ReinstallBtn" Content="Reinstall" CornerRadius="{StaticResource OrionControlRadius}" Padding="12,9" Visibility="Collapsed" Click="OnInstallClicked" />
+                        <Button Content="Copy link" CornerRadius="{StaticResource OrionControlRadius}" Padding="12,9" Click="OnCopyLinkClicked" />
                     </StackPanel>
 
                     <!-- Non-PC Device-Only Banner -->
@@ -56,84 +49,121 @@
                             Background="{ThemeResource OrionWarningSoftBrush}"
                             BorderBrush="{ThemeResource OrionWarningBrush}"
                             BorderThickness="1"
-                            CornerRadius="10"
+                            CornerRadius="{StaticResource OrionCardRadius}"
                             Padding="14">
                         <StackPanel Spacing="8">
                             <TextBlock Text="{x:Bind DeviceSwitchMessage, Mode=OneWay}" FontWeight="SemiBold" Foreground="{ThemeResource OrionWarningBrush}" />
                             <StackPanel Orientation="Horizontal" Spacing="8">
-                                <Border Width="44" Height="44" CornerRadius="6" Background="White">
+                                <Border Width="44" Height="44" CornerRadius="{StaticResource OrionControlRadius}" Background="White">
                                     <TextBlock Text="QR" Foreground="Black" FontFamily="{StaticResource OrionMonoFont}" FontSize="11" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                 </Border>
-                                <Button Content="Copy link" CornerRadius="8" Click="OnCopyLinkClicked" VerticalAlignment="Center" />
+                                <Button Content="Copy link" CornerRadius="{StaticResource OrionControlRadius}" Click="OnCopyLinkClicked" VerticalAlignment="Center" />
                             </StackPanel>
                         </StackPanel>
                     </Border>
                 </Grid>
             </Border>
 
-            <!-- Screenshots Gallery (hidden when empty) -->
-            <Border Style="{StaticResource OrionCardStyle}"
-                    Visibility="{x:Bind CurrentApp.Screenshots.Count, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
-                <StackPanel Spacing="12">
-                    <TextBlock Text="Screenshots" Style="{StaticResource OrionSectionTitleStyle}" />
-                    <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
-                        <ItemsRepeater ItemsSource="{x:Bind CurrentApp.Screenshots, Mode=OneWay}">
-                            <ItemsRepeater.Layout>
-                                <StackLayout Orientation="Horizontal" Spacing="12" />
-                            </ItemsRepeater.Layout>
-                            <ItemsRepeater.ItemTemplate>
-                                <DataTemplate x:DataType="x:String">
-                                    <Border CornerRadius="8" BorderBrush="{ThemeResource OrionBorderBrush}" BorderThickness="1">
-                                        <Image Source="{x:Bind}" Height="180" Stretch="Uniform" />
-                                    </Border>
-                                </DataTemplate>
-                            </ItemsRepeater.ItemTemplate>
-                        </ItemsRepeater>
-                    </ScrollViewer>
-                </StackPanel>
-            </Border>
+            <!-- Tabbed Detail Sections -->
+            <Pivot>
+                <PivotItem Header="Overview">
+                    <StackPanel Spacing="16" Margin="0,12,0,0">
+                        <Border Style="{StaticResource OrionCardStyle}">
+                            <StackPanel Spacing="10">
+                                <TextBlock Text="About" Style="{StaticResource OrionSectionTitleStyle}" />
+                                <TextBlock Text="{x:Bind CurrentApp.Description, Mode=OneWay}" TextWrapping="Wrap" Foreground="{ThemeResource OrionTextSecondaryBrush}" LineHeight="20" IsTextSelectionEnabled="True" />
+                            </StackPanel>
+                        </Border>
 
-            <!-- Two-Column Description & Inspectable Metadata -->
-            <Grid ColumnDefinitions="*,340" ColumnSpacing="16">
-                <Border Style="{StaticResource OrionCardStyle}">
-                    <StackPanel Spacing="12">
-                        <TextBlock Text="About" Style="{StaticResource OrionSectionTitleStyle}" />
-                        <TextBlock Text="{x:Bind CurrentApp.Description, Mode=OneWay}" TextWrapping="Wrap" Foreground="{ThemeResource OrionTextSecondaryBrush}" LineHeight="20" />
-                        <Border Height="1" Background="{ThemeResource OrionDividerBrush}" Margin="0,4" />
-                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <!-- Screenshots Carousel -->
+                        <Border x:Name="ScreenshotsCard" Style="{StaticResource OrionCardStyle}" Visibility="Collapsed">
+                            <StackPanel Spacing="12">
+                                <TextBlock Text="Screenshots" Style="{StaticResource OrionSectionTitleStyle}" />
+                                <FlipView x:Name="ScreenshotsFlipView" Height="320" MaxWidth="760">
+                                    <FlipView.ItemTemplate>
+                                        <DataTemplate x:DataType="x:String">
+                                            <Grid Background="{ThemeResource OrionSubtleBrush}">
+                                                <TextBlock Text="Screenshot unavailable" Style="{StaticResource OrionMonoMetaStyle}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                <Image Stretch="Uniform" ImageFailed="OnScreenshotFailed">
+                                                    <Image.Source>
+                                                        <BitmapImage UriSource="{x:Bind}" DecodePixelWidth="760" />
+                                                    </Image.Source>
+                                                </Image>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </FlipView.ItemTemplate>
+                                </FlipView>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </PivotItem>
+
+                <PivotItem Header="Versions">
+                    <Border Style="{StaticResource OrionCardStyle}" Margin="0,12,0,0">
+                        <StackPanel Spacing="12">
+                            <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                                <ComboBox Header="Channel" Width="150" SelectedIndex="0" CornerRadius="{StaticResource OrionControlRadius}">
+                                    <x:String>Stable</x:String>
+                                    <x:String>Beta</x:String>
+                                    <x:String>Nightly</x:String>
+                                </ComboBox>
+                                <StackPanel VerticalAlignment="Bottom">
+                                    <TextBlock Text="Latest Version" FontSize="11" Foreground="{ThemeResource OrionTextTertiaryBrush}" />
+                                    <TextBlock x:Name="LatestVersionText" Text="{x:Bind CurrentApp.Version, Mode=OneWay}" Style="{StaticResource OrionMonoMetaStyle}" />
+                                </StackPanel>
+                                <ProgressRing x:Name="ReleaseLoadingRing" IsActive="False" Width="18" Height="18" Visibility="Collapsed" VerticalAlignment="Bottom" />
+                            </StackPanel>
+                            <Border Height="1" Background="{ThemeResource OrionDividerBrush}" />
                             <TextBlock Text="What's New" Style="{StaticResource OrionSectionTitleStyle}" />
-                            <ProgressRing x:Name="ReleaseLoadingRing" IsActive="False" Width="16" Height="16" Visibility="Collapsed" />
+                            <TextBlock x:Name="ReleaseNotesText"
+                                       Text="Fetching latest release notes..."
+                                       TextWrapping="Wrap"
+                                       IsTextSelectionEnabled="True"
+                                       Foreground="{ThemeResource OrionTextSecondaryBrush}"
+                                       FontSize="12" />
                         </StackPanel>
-                        <TextBlock x:Name="ReleaseNotesText"
-                                   Text="Fetching latest release notes..."
-                                   TextWrapping="Wrap"
-                                   Foreground="{ThemeResource OrionTextSecondaryBrush}"
-                                   FontSize="12" />
-                    </StackPanel>
-                </Border>
+                    </Border>
+                </PivotItem>
 
-                <Border Grid.Column="1" Style="{StaticResource OrionCardStyle}" VerticalAlignment="Top">
-                    <StackPanel Spacing="10">
-                        <TextBlock Text="Inspectable Metadata" Style="{StaticResource OrionSectionTitleStyle}" />
-                        <StackPanel Spacing="2">
-                            <TextBlock Text="Repository" FontSize="11" Foreground="{ThemeResource OrionTextTertiaryBrush}" />
-                            <TextBlock Text="{x:Bind CurrentApp.RepoUrl, Mode=OneWay}" Style="{StaticResource OrionMonoMetaStyle}" TextWrapping="Wrap" />
+                <PivotItem Header="Security">
+                    <Border Style="{StaticResource OrionCardStyle}" Margin="0,12,0,0">
+                        <StackPanel Spacing="10">
+                            <TextBlock Text="Security &amp; Verification" Style="{StaticResource OrionSectionTitleStyle}" />
+                            <StackPanel Spacing="2">
+                                <TextBlock Text="Published SHA-256" FontSize="11" Foreground="{ThemeResource OrionTextTertiaryBrush}" />
+                                <TextBlock x:Name="ChecksumText" Text="No checksum published" Style="{StaticResource OrionMonoMetaStyle}" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                            </StackPanel>
+                            <StackPanel Spacing="2">
+                                <TextBlock Text="Last Authenticode &amp; VirusTotal Result" FontSize="11" Foreground="{ThemeResource OrionTextTertiaryBrush}" />
+                                <TextBlock x:Name="SecurityResultText" Text="Not checked yet." Style="{StaticResource OrionMonoMetaStyle}" TextWrapping="Wrap" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <Button x:Name="CheckVtBtn" Content="Check VirusTotal" CornerRadius="{StaticResource OrionControlRadius}" IsEnabled="False" Click="OnCheckVirusTotalClicked" />
+                                <ProgressRing x:Name="VtRing" IsActive="False" Width="16" Height="16" Visibility="Collapsed" />
+                            </StackPanel>
+                            <TextBlock Text="Authenticode signature and optional VirusTotal hash lookup are inspected on demand before running any installer. A valid signature or clean scan is evidence, not a guarantee of safety."
+                                       Foreground="{ThemeResource OrionTextSecondaryBrush}" TextWrapping="Wrap" />
                         </StackPanel>
-                        <StackPanel Spacing="2">
-                            <TextBlock Text="Latest Version" FontSize="11" Foreground="{ThemeResource OrionTextTertiaryBrush}" />
-                            <TextBlock x:Name="LatestVersionText" Text="{x:Bind CurrentApp.Version, Mode=OneWay}" Style="{StaticResource OrionMonoMetaStyle}" />
+                    </Border>
+                </PivotItem>
+
+                <PivotItem Header="Sources">
+                    <Border Style="{StaticResource OrionCardStyle}" Margin="0,12,0,0">
+                        <StackPanel Spacing="10">
+                            <TextBlock Text="Source &amp; Package Details" Style="{StaticResource OrionSectionTitleStyle}" />
+                            <StackPanel Spacing="2">
+                                <TextBlock Text="Repository" FontSize="11" Foreground="{ThemeResource OrionTextTertiaryBrush}" />
+                                <TextBlock Text="{x:Bind CurrentApp.RepoUrl, Mode=OneWay}" Style="{StaticResource OrionMonoMetaStyle}" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                            </StackPanel>
+                            <StackPanel Spacing="2">
+                                <TextBlock Text="Package Size" FontSize="11" Foreground="{ThemeResource OrionTextTertiaryBrush}" />
+                                <TextBlock Text="{x:Bind CurrentApp.Size, Mode=OneWay}" Style="{StaticResource OrionMonoMetaStyle}" />
+                            </StackPanel>
+                            <Button Content="Open Source Repository" CornerRadius="{StaticResource OrionControlRadius}" Click="OnOpenRepoClicked" />
                         </StackPanel>
-                        <StackPanel Spacing="2">
-                            <TextBlock Text="Package Size" FontSize="11" Foreground="{ThemeResource OrionTextTertiaryBrush}" />
-                            <TextBlock Text="{x:Bind CurrentApp.Size, Mode=OneWay}" Style="{StaticResource OrionMonoMetaStyle}" />
-                        </StackPanel>
-                        <StackPanel Spacing="2">
-                            <TextBlock Text="Security" FontSize="11" Foreground="{ThemeResource OrionTextTertiaryBrush}" />
-                            <TextBlock Text="SHA-256 verified when published by source" Style="{StaticResource OrionMonoMetaStyle}" TextWrapping="Wrap" />
-                        </StackPanel>
-                    </StackPanel>
-                </Border>
-            </Grid>
+                    </Border>
+                </PivotItem>
+            </Pivot>
         </StackPanel>
     </ScrollViewer>
 </Page>

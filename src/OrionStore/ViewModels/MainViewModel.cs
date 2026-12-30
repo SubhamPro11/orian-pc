@@ -246,10 +246,20 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] private PlatformType _selectedPlatform = PlatformType.PC;
     [ObservableProperty] private string _selectedCategory = "All";
     [ObservableProperty] private string _selectedSourceFilter = "All";
+    [ObservableProperty] private string _selectedLicenseFilter = "All";
+    [ObservableProperty] private string _selectedStreamFilter = "All";
     [ObservableProperty] private string _selectedSort = "Default";
     [ObservableProperty] private bool? _isListView = false;
+    [ObservableProperty] private bool? _isCompactDensity = false;
+
+    public void NavigateTo(string tag) => NavigationRequested?.Invoke(tag, null);
+
+    public IEnumerable<AppItem> FindCatalogMatchesForTest(IEnumerable<InstalledAppInfo> installed)
+        => _installedAppsService.FindCatalogMatches(AllApps, installed).Select(m => m.CatalogApp);
 
     public ObservableCollection<string> Categories { get; } = ["All"];
+    public ObservableCollection<string> Licenses { get; } = ["All"];
+    public ObservableCollection<UpdateItem> TopUpdatePreview { get; } = [];
 
     // Settings
     [ObservableProperty] private string _selectedTheme = "Dark";
@@ -391,7 +401,10 @@ public sealed partial class MainViewModel : ObservableObject
         AllApps.Clear();
         Categories.Clear();
         Categories.Add("All");
+        Licenses.Clear();
+        Licenses.Add("All");
         var catSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var licSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         foreach (var app in result.Apps)
         {
@@ -399,6 +412,10 @@ public sealed partial class MainViewModel : ObservableObject
             if (!string.IsNullOrWhiteSpace(app.Category) && catSet.Add(app.Category))
             {
                 Categories.Add(app.Category);
+            }
+            if (!string.IsNullOrWhiteSpace(app.License) && licSet.Add(app.License))
+            {
+                Licenses.Add(app.License);
             }
         }
 
@@ -458,6 +475,8 @@ public sealed partial class MainViewModel : ObservableObject
     }
     partial void OnSelectedCategoryChanged(string value) => ApplyBrowseFilters();
     partial void OnSelectedSourceFilterChanged(string value) => ApplyBrowseFilters();
+    partial void OnSelectedLicenseFilterChanged(string value) => ApplyBrowseFilters();
+    partial void OnSelectedStreamFilterChanged(string value) => ApplyBrowseFilters();
     partial void OnSelectedSortChanged(string value) => ApplyBrowseFilters();
 
     partial void OnSearchQueryChanged(string value)
@@ -552,6 +571,18 @@ public sealed partial class MainViewModel : ObservableObject
         if (!string.IsNullOrWhiteSpace(SelectedSourceFilter) && SelectedSourceFilter != "All")
         {
             query = query.Where(a => a.SourceProvider.ToString().Equals(SelectedSourceFilter, StringComparison.OrdinalIgnoreCase));
+        }
+
+        if (!string.IsNullOrWhiteSpace(SelectedLicenseFilter) && SelectedLicenseFilter != "All")
+        {
+            query = query.Where(a => a.License.Equals(SelectedLicenseFilter, StringComparison.OrdinalIgnoreCase));
+        }
+
+        if (!string.IsNullOrWhiteSpace(SelectedStreamFilter) && SelectedStreamFilter != "All")
+        {
+            query = query.Where(a =>
+                (a.AvailableVersions.Count > 0 && a.AvailableVersions.Any(v => v.Stream.ToString().Equals(SelectedStreamFilter, StringComparison.OrdinalIgnoreCase))) ||
+                VersionService.DetectStream(a.DownloadUrl, a.Version, false).ToString().Equals(SelectedStreamFilter, StringComparison.OrdinalIgnoreCase));
         }
 
         query = SelectedSort switch
@@ -805,6 +836,8 @@ public sealed partial class MainViewModel : ObservableObject
                 ? _ignoredUpdates.FilterUpdates(updates)
                 : updates;
             foreach (var u in filteredUpdates) AvailableUpdates.Add(u);
+            TopUpdatePreview.Clear();
+            foreach (var u in filteredUpdates.Take(3)) TopUpdatePreview.Add(u);
             UpdatesCount = AvailableUpdates.Count;
 
             UpdatesStatusText = $"Checked {DateTime.Now:HH:mm} · {InstalledApps.Count} installed apps scanned, {UpdatesCount} update(s) available.";

@@ -159,6 +159,7 @@ public static class CatalogParser
             WinGetId = NullIfEmpty(GetString(el, "wingetId")),
             Hidden = el.TryGetProperty("hidden", out var hidEl) && hidEl.ValueKind == JsonValueKind.True,
             Category = GetString(el, "category") ?? "Utility",
+            License = GetString(el, "license") ?? string.Empty,
             Tags = tags,
             Platform = ParsePlatform(GetString(el, "platform")),
             Size = GetString(el, "size") ?? string.Empty,

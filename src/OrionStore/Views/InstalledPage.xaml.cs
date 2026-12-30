@@ -20,9 +20,37 @@ public sealed partial class InstalledPage : Page
         ViewModel.NotifyInstalledSelectionChanged();
     }
 
+    private Models.AppItem? _lastUninstalledCatalogApp;
+
     private async void OnBatchUninstallClicked(object sender, RoutedEventArgs e)
     {
+        var selected = ViewModel.InstalledApps.Where(a => a.IsSelected == true).ToList();
+        if (selected.Count == 0) return;
+
+        var matched = ViewModel.FindCatalogMatchesForTest(selected).FirstOrDefault();
         await ViewModel.BatchUninstallSelectedAsync(ConfirmDialogAsync);
+
+        _lastUninstalledCatalogApp = matched;
+        if (matched != null)
+        {
+            UninstallUndoBar.Message = $"Uninstalled {selected.Count} app(s). You can reinstall '{matched.Name}' from the catalog.";
+            UndoReinstallBtn.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            UninstallUndoBar.Message = $"Uninstalled {selected.Count} app(s). Note: non-catalog Registry/MSIX apps cannot be automatically reinstalled.";
+            UndoReinstallBtn.Visibility = Visibility.Collapsed;
+        }
+        UninstallUndoBar.IsOpen = true;
+    }
+
+    private void OnUndoReinstallClicked(object sender, RoutedEventArgs e)
+    {
+        if (_lastUninstalledCatalogApp != null)
+        {
+            UninstallUndoBar.IsOpen = false;
+            ViewModel.OpenAppDetail(_lastUninstalledCatalogApp);
+        }
     }
 
     private async Task<bool> ConfirmDialogAsync(string title, string message)

@@ -45,5 +45,9 @@
     <Compile Include="..\..\src\OrionStore\Services\OrionAiService.cs" Link="Services\OrionAiService.cs" />
     <Compile Include="..\..\src\OrionStore\Services\CommandPaletteService.cs" Link="Services\CommandPaletteService.cs" />
     <Compile Include="..\..\src\OrionStore\Services\WindowShortcutLogic.cs" Link="Services\WindowShortcutLogic.cs" />
+    <Compile Include="..\..\src\OrionStore\Services\AppDetailLogic.cs" Link="Services\AppDetailLogic.cs" />
+    <Compile Include="..\..\src\OrionStore\Services\ChangelogFormatter.cs" Link="Services\ChangelogFormatter.cs" />
+    <Compile Include="..\..\src\OrionStore\Services\ScreenshotCacheService.cs" Link="Services\ScreenshotCacheService.cs" />
+    <Compile Include="..\..\src\OrionStore\Services\DownloadProgressHelper.cs" Link="Services\DownloadProgressHelper.cs" />
   </ItemGroup>
 </Project>

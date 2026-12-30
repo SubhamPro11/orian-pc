@@ -34,11 +34,13 @@ public sealed partial class DownloadItem : ObservableObject
     [NotifyPropertyChangedFor(nameof(CanRetry))]
     [NotifyPropertyChangedFor(nameof(CanInstall))]
     [NotifyPropertyChangedFor(nameof(CanCancel))]
+    [NotifyPropertyChangedFor(nameof(HasFailure))]
     private DownloadStatus _status = DownloadStatus.Queued;
     [ObservableProperty] private double _progressPercent;
     [ObservableProperty] private long _bytesDownloaded;
     [ObservableProperty] private long? _totalBytes;
     [ObservableProperty] private string _statusDetail = "Queued";
+    [ObservableProperty] private string _speedAndEta = string.Empty;
     [ObservableProperty] private string? _errorMessage;
 
     public bool CanPause => Status == DownloadStatus.Downloading;
@@ -46,6 +48,10 @@ public sealed partial class DownloadItem : ObservableObject
     public bool CanRetry => Status is DownloadStatus.Failed or DownloadStatus.Cancelled;
     public bool CanInstall => Status == DownloadStatus.Completed;
     public bool CanCancel => Status is DownloadStatus.Queued or DownloadStatus.Downloading or DownloadStatus.Paused;
+    public bool HasFailure => Status == DownloadStatus.Failed && !string.IsNullOrWhiteSpace(ErrorMessage);
+    public string FriendlyFailureSummary => Status == DownloadStatus.Failed
+        ? "Download could not complete. Check your connection or retry."
+        : string.Empty;
 }
 
 public sealed partial class InstalledAppInfo : ObservableObject
