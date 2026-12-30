@@ -175,9 +175,14 @@
             <Border x:Name="CardAbout" Tag="about license gpl upstream telemetry third-party" Style="{StaticResource OrionCardStyle}" Padding="20">
                 <StackPanel Spacing="8">
                     <TextBlock Text="About Orion Store" Style="{StaticResource OrionSectionTitleStyle}" />
-                    <TextBlock Text="Native Windows 11 WinUI 3 client for Orion Store. Upstream project by RookieZ (RookieEnough/Orion-Store)." Foreground="{ThemeResource OrionTextSecondaryBrush}" TextWrapping="Wrap" />
+                    <TextBlock Text="Modified Windows version of Orion Store (2026, SubhamPro11). Based on upstream Orion Store by RookieZ (RookieEnough/Orion-Store), preserving all upstream copyright notices." Foreground="{ThemeResource OrionTextSecondaryBrush}" TextWrapping="Wrap" />
                     <TextBlock Text="Licensed under GNU General Public License v3.0 (GPL-3.0). Zero telemetry." Style="{StaticResource OrionMonoMetaStyle}" />
-                    <Button Content="View Third-Party Licenses" CornerRadius="{StaticResource OrionControlRadius}" Padding="12,6" Click="OnViewLicensesClicked" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Content="View GPL-3.0 License" CornerRadius="{StaticResource OrionControlRadius}" Padding="12,6" Click="OnViewGplLicenseClicked" />
+                        <Button Content="View Third-Party Licenses" CornerRadius="{StaticResource OrionControlRadius}" Padding="12,6" Click="OnViewLicensesClicked" />
+                        <HyperlinkButton Content="Source Repo (SubhamPro11/orian-pc)" NavigateUri="https://github.com/SubhamPro11/orian-pc" />
+                        <HyperlinkButton Content="Upstream (RookieEnough/Orion-Store)" NavigateUri="https://github.com/RookieEnough/Orion-Store" />
+                    </StackPanel>
                 </StackPanel>
             </Border>
         </StackPanel>

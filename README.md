@@ -264,7 +264,7 @@ dotnet publish "Orion PC/src/Orion.App/Orion.App.csproj" `
 
 ### License
 
-Orion Store for PC is licensed under the **GNU General Public License v3.0 (GPL-3.0)**, preserving the license of the original upstream project. See the repository's license file for the complete terms.
+Orion Store for PC is a modified Windows version of Orion Store (2026, SubhamPro11), licensed under the **GNU General Public License v3.0 (GPL-3.0)**, preserving the license and copyright notices of the original upstream project. See [LICENSE](LICENSE) for the complete terms.
 
 ### Projects and contributors
 

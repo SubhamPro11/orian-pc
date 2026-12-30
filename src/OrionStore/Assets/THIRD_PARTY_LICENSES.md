@@ -1,12 +1,18 @@
 # Third-Party Licenses & Upstream Attribution
 
-## Upstream Project
-- **Orion Store** (`RookieEnough/Orion-Store`) — Licensed under **GNU General Public License v3.0 (GPL-3.0)**.
-  This Windows client (`Orion Store PC`) preserves the GPL-3.0 license and credits RookieZ / Orion Store contributors.
+## Modified Work Notice
+Modified Windows version of Orion Store (2026, SubhamPro11).
+Based on upstream Orion Store (`RookieEnough/Orion-Store`) by RookieZ (`RookieEnough`), licensed under **GNU General Public License v3.0 (GPL-3.0)**. All upstream copyright notices are preserved.
+See `LICENSE.txt` in this folder (or `LICENSE` in the repository root) for the full GPL-3.0 license text.
 
-## Shipped NuGet Dependencies
+## Upstream Project & Data
+- **Orion Store** (`https://github.com/RookieEnough/Orion-Store`) — GPL-3.0 (Copyright RookieZ / RookieEnough & Contributors). Includes the Orion Store logo and branding assets.
+- **Orion-Data** (`https://github.com/RookieEnough/Orion-Data`) — GPL-3.0 (Catalog data repository).
+
+## Shipped NuGet & Runtime Dependencies
+- **.NET 10 Self-Contained Runtime** (`Microsoft.NETCore.App` / `Microsoft.WindowsDesktop.App` runtime libraries in the application folder) — MIT License (`https://github.com/dotnet/runtime/blob/main/LICENSE.TXT`)
 - **CommunityToolkit.Mvvm** (`8.4.0`) — MIT License (`https://licenses.nuget.org/MIT`)
-- **Microsoft.Extensions.DependencyInjection** (`10.0.0-preview.3.25171.5`) — MIT License (`https://licenses.nuget.org/MIT`)
+- **Microsoft.Extensions.DependencyInjection** (`10.0.16`) — MIT License (`https://licenses.nuget.org/MIT`)
 - **Microsoft.WindowsPackageManager.ComInterop** (`1.29.380`) — MIT License (`https://licenses.nuget.org/MIT`)
-- **Microsoft.WindowsAppSDK** (`1.7.250401001`) — Microsoft Windows App SDK License (`license.txt` in package; self-contained runtime)
+- **Microsoft.WindowsAppSDK** (`1.7.250401001`, self-contained runtime DLLs) — Microsoft Windows App SDK License (`license.txt` in NuGet package)
 - **Microsoft.Windows.SDK.BuildTools** (`10.0.26100.1742`, build-time only) — Microsoft Windows SDK License (`https://aka.ms/WinSDKLicenseURL`)

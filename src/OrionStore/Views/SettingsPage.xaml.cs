@@ -103,6 +103,15 @@ public sealed partial class SettingsPage : Page
         }
     }
 
+    private void OnViewGplLicenseClicked(object sender, RoutedEventArgs e)
+    {
+        var path = Path.Combine(AppContext.BaseDirectory, "Assets", "LICENSE.txt");
+        if (File.Exists(path))
+        {
+            Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+        }
+    }
+
     private void OnViewLicensesClicked(object sender, RoutedEventArgs e)
     {
         var path = Path.Combine(AppContext.BaseDirectory, "Assets", "THIRD_PARTY_LICENSES.md");
