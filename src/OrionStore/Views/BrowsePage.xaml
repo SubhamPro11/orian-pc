@@ -13,7 +13,7 @@
         <StackPanel Spacing="14">
             <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                 <StackPanel Spacing="2">
-                    <TextBlock Text="Browse Catalog" Style="{StaticResource OrionPageTitleStyle}" />
+                    <TextBlock x:Uid="BrowseTitle" Text="Browse Catalog" Style="{StaticResource OrionPageTitleStyle}" AutomationProperties.HeadingLevel="Level1" />
                     <TextBlock Text="Filter verified repositories, WinGet packages, and cross-device listings." Style="{StaticResource OrionPageSubtitleStyle}" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">

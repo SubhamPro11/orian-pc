@@ -119,6 +119,9 @@
                     <NavigationViewItem.Icon>
                         <FontIcon Glyph="&#xE896;" />
                     </NavigationViewItem.Icon>
+                    <NavigationViewItem.InfoBadge>
+                        <InfoBadge x:Name="DownloadsBadge" Value="0" Visibility="Collapsed" />
+                    </NavigationViewItem.InfoBadge>
                 </NavigationViewItem>
                 <NavigationViewItem Content="Orbit" Tag="Orbit">
                     <NavigationViewItem.Icon>
@@ -156,7 +159,21 @@
                     BorderBrush="{ThemeResource OrionDividerBrush}"
                     BorderThickness="1,0,0,0"
                     CornerRadius="12,0,0,0">
-                <Frame x:Name="ContentFrame" />
+                <Grid RowDefinitions="Auto,*">
+                    <StackPanel Spacing="4" Padding="24,10,24,0">
+                        <InfoBar Severity="Warning"
+                                 IsOpen="{x:Bind ViewModel.IsOffline, Mode=OneWay}"
+                                 IsClosable="False"
+                                 Title="Offline"
+                                 Message="Showing cached catalog data. Connect to the internet and refresh for live releases." />
+                        <InfoBar Severity="Warning"
+                                 IsOpen="{x:Bind ViewModel.IsRateLimited, Mode=OneWay}"
+                                 IsClosable="True"
+                                 Title="GitHub Rate Limit Reached"
+                                 Message="Add a GitHub Personal Access Token in Settings -> Accounts for 5,000 requests/hour." />
+                    </StackPanel>
+                    <Frame x:Name="ContentFrame" Grid.Row="1" />
+                </Grid>
             </Border>
         </NavigationView>
 

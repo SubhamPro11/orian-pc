@@ -20,15 +20,21 @@ namespace OrionStore;
 public sealed partial class MainWindow : Window
 {
     private readonly List<string> _recentSearches = [];
+    private readonly UserSettingsService _userSettings;
+    private readonly Windows.UI.ViewManagement.UISettings _uiSettings = new();
 
     public MainViewModel ViewModel { get; }
 
     public MainWindow()
     {
-        ViewModel = ((App)Application.Current).Services.GetRequiredService<MainViewModel>();
+        var services = ((App)Application.Current).Services;
+        ViewModel = services.GetRequiredService<MainViewModel>();
+        _userSettings = services.GetRequiredService<UserSettingsService>();
         InitializeComponent();
 
         ConfigureWindow();
+
+        RootGrid.Loaded += async (_, _) => await ShowFirstRunIfNeededAsync();
 
         ViewModel.NavigationRequested += OnNavigationRequested;
         ViewModel.ThemeChangeRequested += theme => RootGrid.RequestedTheme = theme;
@@ -40,6 +46,7 @@ public sealed partial class MainWindow : Window
                 UpdatesBadge.Visibility = ViewModel.UpdatesCount > 0 ? Visibility.Visible : Visibility.Collapsed;
             }
         };
+        ViewModel.DownloadQueue.CollectionChanged += (_, _) => UpdateDownloadsBadge();
 
         RootNavView.SelectedItem = RootNavView.MenuItems[0];
         _ = ViewModel.LoadCatalogAsync();
@@ -55,7 +62,43 @@ public sealed partial class MainWindow : Window
         var appWindow = AppWindow.GetFromWindowId(windowId);
         appWindow.Title = "Orion Store";
         appWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Tall;
-        appWindow.Resize(new SizeInt32(1280, 800));
+        var s = _userSettings.Current;
+        var displays = DisplayArea.FindAll();
+        var monitorRects = new List<(int X, int Y, int Width, int Height)>();
+        for (int i = 0; i < displays.Count; i++)
+        {
+            var wa = displays[i].WorkArea;
+            monitorRects.Add((wa.X, wa.Y, wa.Width, wa.Height));
+        }
+
+        var (nx, ny, nw, nh, isMax) = WindowStateHelper.NormalizeBounds(
+            s.WindowX, s.WindowY, s.WindowWidth, s.WindowHeight, s.IsMaximized, monitorRects);
+
+        appWindow.Resize(new SizeInt32(nw, nh));
+        appWindow.Move(new PointInt32(nx, ny));
+
+        if (isMax && appWindow.Presenter is OverlappedPresenter maxPresenter)
+        {
+            maxPresenter.Maximize();
+        }
+
+        Closed += (_, _) =>
+        {
+            var cur = _userSettings.Current;
+            if (appWindow.Presenter is OverlappedPresenter p && p.State == OverlappedPresenterState.Maximized)
+            {
+                cur.IsMaximized = true;
+            }
+            else
+            {
+                cur.IsMaximized = false;
+                cur.WindowWidth = appWindow.Size.Width;
+                cur.WindowHeight = appWindow.Size.Height;
+                cur.WindowX = appWindow.Position.X;
+                cur.WindowY = appWindow.Position.Y;
+            }
+            _userSettings.Save(cur);
+        };
 
         var iconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico");
         if (File.Exists(iconPath))
@@ -347,11 +390,71 @@ public sealed partial class MainWindow : Window
         }
     }
 
+    private void UpdateDownloadsBadge()
+    {
+        var active = ViewModel.DownloadQueue.Count(d => d.Status is DownloadStatus.Queued or DownloadStatus.Downloading or DownloadStatus.Verifying or DownloadStatus.Installing);
+        DownloadsBadge.Value = active;
+        DownloadsBadge.Visibility = active > 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private async Task ShowFirstRunIfNeededAsync()
+    {
+        var s = _userSettings.Current;
+        if (s.FirstRunCompleted || RootGrid.XamlRoot == null) return;
+
+        var themeBox = new ComboBox { Header = "Theme", SelectedIndex = 0, Width = 200 };
+        themeBox.Items.Add("Dark");
+        themeBox.Items.Add("Light");
+        themeBox.Items.Add("Default");
+
+        var installBox = new TextBox { Header = "Install Location", Text = s.InstallLocation };
+        var wingetToggle = new ToggleSwitch { Header = "Enable WinGet integration", IsOn = s.WinGetEnabled };
+        var updatesToggle = new ToggleSwitch { Header = "Enable background update notifications", IsOn = ViewModel.BackgroundUpdatesEnabled };
+
+        var panel = new StackPanel { Spacing = 12 };
+        panel.Children.Add(new TextBlock { Text = "Configure your initial preferences. You can change these anytime in Settings.", TextWrapping = TextWrapping.Wrap });
+        panel.Children.Add(themeBox);
+        panel.Children.Add(installBox);
+        panel.Children.Add(wingetToggle);
+        panel.Children.Add(updatesToggle);
+
+        var dlg = new ContentDialog
+        {
+            Title = "Welcome to Orion Store",
+            Content = panel,
+            PrimaryButtonText = "Get started",
+            CloseButtonText = "Skip",
+            DefaultButton = ContentDialogButton.Primary,
+            XamlRoot = RootGrid.XamlRoot
+        };
+
+        var res = await dlg.ShowAsync();
+        if (res == ContentDialogResult.Primary)
+        {
+            ViewModel.SelectedTheme = themeBox.SelectedItem as string ?? "Dark";
+            var (validPath, normPath, _) = UserSettingsService.ValidateInstallLocation(installBox.Text);
+            if (validPath && normPath != null)
+            {
+                ViewModel.InstallLocation = normPath;
+                s.InstallLocation = normPath;
+            }
+            ViewModel.BackgroundUpdatesEnabled = updatesToggle.IsOn;
+            s.SelectedTheme = ViewModel.SelectedTheme;
+            s.WinGetEnabled = wingetToggle.IsOn;
+            s.AutoUpdateEnabled = updatesToggle.IsOn;
+        }
+        s.FirstRunCompleted = true;
+        _userSettings.Save(s);
+    }
+
     private void OnNavigationRequested(string tag, object? parameter)
     {
         if (tag == "AppDetail")
         {
-            ContentFrame.Navigate(typeof(AppDetailPage), parameter, new DrillInNavigationTransitionInfo());
+            NavigationTransitionInfo transition = _uiSettings.AnimationsEnabled
+                ? new DrillInNavigationTransitionInfo()
+                : new SuppressNavigationTransitionInfo();
+            ContentFrame.Navigate(typeof(AppDetailPage), parameter, transition);
             return;
         }
         NavigateByTag(tag, parameter);
@@ -378,7 +481,10 @@ public sealed partial class MainWindow : Window
 
         if (ContentFrame.CurrentSourcePageType != pageType || parameter != null)
         {
-            ContentFrame.Navigate(pageType, parameter, new EntranceNavigationTransitionInfo());
+            NavigationTransitionInfo transition = _uiSettings.AnimationsEnabled
+                ? new EntranceNavigationTransitionInfo()
+                : new SuppressNavigationTransitionInfo();
+            ContentFrame.Navigate(pageType, parameter, transition);
         }
     }
 

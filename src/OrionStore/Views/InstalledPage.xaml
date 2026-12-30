@@ -10,7 +10,7 @@
     <Grid RowDefinitions="Auto,Auto,*" Padding="28,22" RowSpacing="16">
         <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
             <StackPanel Spacing="2">
-                <TextBlock Text="Installed" Style="{StaticResource OrionPageTitleStyle}" />
+                <TextBlock x:Uid="InstalledTitle" Text="Installed" Style="{StaticResource OrionPageTitleStyle}" AutomationProperties.HeadingLevel="Level1" />
                 <TextBlock Text="Multi-select installed PC applications across Registry, MSIX, WinGet, and portable installs." Style="{StaticResource OrionPageSubtitleStyle}" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">

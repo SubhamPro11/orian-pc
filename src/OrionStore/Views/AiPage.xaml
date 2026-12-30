@@ -9,7 +9,7 @@
     <Grid RowDefinitions="Auto,*" Padding="28,22" RowSpacing="16">
         <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
             <StackPanel Spacing="2">
-                <TextBlock Text="Orion AI (Optional)" Style="{StaticResource OrionPageTitleStyle}" />
+                <TextBlock x:Uid="AiTitle" Text="Orion AI (Optional)" Style="{StaticResource OrionPageTitleStyle}" AutomationProperties.HeadingLevel="Level1" />
                 <TextBlock Text="Optional read-only assistant powered by your own API key." Style="{StaticResource OrionPageSubtitleStyle}" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">

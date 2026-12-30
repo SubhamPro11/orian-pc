@@ -12,6 +12,7 @@ public sealed partial class SettingsPage : Page
     public MainViewModel ViewModel { get; }
     private readonly ISelfUpdateService _selfUpdate;
     private readonly IDnsOverHttpsService _doh;
+    private readonly UserSettingsService _userSettings;
 
     public SettingsPage()
     {
@@ -19,8 +20,56 @@ public sealed partial class SettingsPage : Page
         ViewModel = services.GetRequiredService<MainViewModel>();
         _selfUpdate = services.GetRequiredService<ISelfUpdateService>();
         _doh = services.GetRequiredService<IDnsOverHttpsService>();
+        _userSettings = services.GetRequiredService<UserSettingsService>();
         InitializeComponent();
         SelfUpdateStatusText.Text = $"Current version: {_selfUpdate.CurrentStoreVersion}";
+    }
+
+    private void OnSettingsSearchChanged(object sender, TextChangedEventArgs e)
+    {
+        var q = SettingsSearchBox.Text?.Trim() ?? string.Empty;
+        foreach (var card in new[] { CardAppearance, CardDownloads, CardUpdates, CardSecurity, CardAccounts, CardAdvanced, CardAbout })
+        {
+            var tags = card.Tag as string ?? string.Empty;
+            card.Visibility = string.IsNullOrEmpty(q) || tags.Contains(q, StringComparison.OrdinalIgnoreCase)
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+        }
+    }
+
+    private async void OnExportSettingsClicked(object sender, RoutedEventArgs e)
+    {
+        var picker = new Windows.Storage.Pickers.FileSavePicker
+        {
+            SuggestedStartLocation = Windows.Storage.Pickers.PickerLocationId.DocumentsLibrary,
+            SuggestedFileName = "orion-settings"
+        };
+        picker.FileTypeChoices.Add("JSON", [".json"]);
+        WinRT.Interop.InitializeWithWindow.Initialize(picker, ((App)Application.Current).MainWindowHandle);
+        var file = await picker.PickSaveFileAsync();
+        if (file == null) return;
+        await Windows.Storage.FileIO.WriteTextAsync(file, _userSettings.ExportJson());
+    }
+
+    private async void OnImportSettingsClicked(object sender, RoutedEventArgs e)
+    {
+        var picker = new Windows.Storage.Pickers.FileOpenPicker
+        {
+            SuggestedStartLocation = Windows.Storage.Pickers.PickerLocationId.DocumentsLibrary
+        };
+        picker.FileTypeFilter.Add(".json");
+        WinRT.Interop.InitializeWithWindow.Initialize(picker, ((App)Application.Current).MainWindowHandle);
+        var file = await picker.PickSingleFileAsync();
+        if (file == null) return;
+        var json = await Windows.Storage.FileIO.ReadTextAsync(file);
+        if (_userSettings.ImportJson(json))
+        {
+            ViewModel.SelectedTheme = _userSettings.Current.SelectedTheme;
+            ViewModel.InstallLocation = _userSettings.Current.InstallLocation;
+            ViewModel.DownloadParts = _userSettings.Current.DownloadParts;
+            ViewModel.DownloadSpeedLimitKBps = _userSettings.Current.DownloadSpeedLimitKBps;
+            ViewModel.UseDnsOverHttps = _userSettings.Current.UseDnsOverHttps;
+        }
     }
 
     private async void OnTestConnectionClicked(object sender, RoutedEventArgs e)

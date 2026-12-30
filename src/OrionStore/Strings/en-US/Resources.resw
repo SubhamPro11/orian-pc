@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AppTitle" xml:space="preserve">
+    <value>Orion Store</value>
+  </data>
+  <data name="NavDiscover" xml:space="preserve">
+    <value>Discover</value>
+  </data>
+  <data name="NavBrowse" xml:space="preserve">
+    <value>Browse</value>
+  </data>
+  <data name="NavUpdates" xml:space="preserve">
+    <value>Updates</value>
+  </data>
+  <data name="NavInstalled" xml:space="preserve">
+    <value>Installed</value>
+  </data>
+  <data name="NavDownloads" xml:space="preserve">
+    <value>Downloads</value>
+  </data>
+  <data name="NavOrbit" xml:space="preserve">
+    <value>Orbit</value>
+  </data>
+  <data name="NavAi" xml:space="preserve">
+    <value>Orion AI</value>
+  </data>
+  <data name="NavSettings" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="FirstRunTitle" xml:space="preserve">
+    <value>Welcome to Orion Store</value>
+  </data>
+  <data name="DiscoverTitle.Text" xml:space="preserve">
+    <value>Discover</value>
+  </data>
+  <data name="BrowseTitle.Text" xml:space="preserve">
+    <value>Browse Catalog</value>
+  </data>
+  <data name="UpdatesTitle.Text" xml:space="preserve">
+    <value>Updates</value>
+  </data>
+  <data name="InstalledTitle.Text" xml:space="preserve">
+    <value>Installed</value>
+  </data>
+  <data name="DownloadsTitle.Text" xml:space="preserve">
+    <value>Downloads</value>
+  </data>
+  <data name="OrbitTitle.Text" xml:space="preserve">
+    <value>Orbit</value>
+  </data>
+  <data name="AiTitle.Text" xml:space="preserve">
+    <value>Orion AI (Optional)</value>
+  </data>
+  <data name="SettingsTitle.Text" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="SettingsSubtitle.Text" xml:space="preserve">
+    <value>Configure appearance, downloads, updates, security, accounts, advanced options, and about.</value>
+  </data>
+</root>

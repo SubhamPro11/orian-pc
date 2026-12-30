@@ -59,6 +59,7 @@ public partial class App : Application
             return new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(20) };
         });
         services.AddSingleton<ICredentialService, CredentialService>();
+        services.AddSingleton<UserSettingsService>();
         services.AddSingleton<ICatalogSignatureService>(_ => new CatalogSignatureService());
         services.AddSingleton<ICatalogService>(sp =>
             new CatalogService(

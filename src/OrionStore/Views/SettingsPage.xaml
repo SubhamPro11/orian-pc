@@ -8,13 +8,25 @@
 
     <ScrollViewer Padding="28,22" VerticalScrollBarVisibility="Auto">
         <StackPanel Spacing="20" MaxWidth="780" HorizontalAlignment="Left">
-            <StackPanel Spacing="2">
-                <TextBlock Text="Settings" Style="{StaticResource OrionPageTitleStyle}" />
-                <TextBlock Text="Configure appearance, storage, credentials, and Orion Store updates." Style="{StaticResource OrionPageSubtitleStyle}" />
-            </StackPanel>
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <StackPanel Spacing="2">
+                    <TextBlock x:Uid="SettingsTitle" Text="Settings" Style="{StaticResource OrionPageTitleStyle}" AutomationProperties.HeadingLevel="Level1" />
+                    <TextBlock x:Uid="SettingsSubtitle" Text="Configure appearance, downloads, updates, security, accounts, advanced options, and about." Style="{StaticResource OrionPageSubtitleStyle}" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <Button Content="Export settings" AutomationProperties.Name="Export settings to JSON" CornerRadius="{StaticResource OrionControlRadius}" Padding="12,7" Click="OnExportSettingsClicked" />
+                    <Button Content="Import settings" AutomationProperties.Name="Import settings from JSON" CornerRadius="{StaticResource OrionControlRadius}" Padding="12,7" Click="OnImportSettingsClicked" />
+                </StackPanel>
+            </Grid>
+
+            <TextBox x:Name="SettingsSearchBox"
+                     AutomationProperties.Name="Search settings"
+                     PlaceholderText="Search settings (Appearance, Downloads, Updates, Security, Accounts, Advanced, About)..."
+                     CornerRadius="{StaticResource OrionControlRadius}"
+                     TextChanged="OnSettingsSearchChanged" />
 
             <!-- Appearance & Storage -->
-            <Border Style="{StaticResource OrionCardStyle}" Padding="20">
+            <Border x:Name="CardAppearance" Tag="appearance theme install location storage auto-update" Style="{StaticResource OrionCardStyle}" Padding="20">
                 <StackPanel Spacing="14">
                     <TextBlock Text="Appearance &amp; Storage" Style="{StaticResource OrionSectionTitleStyle}" />
                     <ComboBox Header="Theme" SelectedValue="{x:Bind ViewModel.SelectedTheme, Mode=TwoWay}"
@@ -29,7 +41,7 @@
             </Border>
 
             <!-- Downloads & Network -->
-            <Border Style="{StaticResource OrionCardStyle}" Padding="20">
+            <Border x:Name="CardDownloads" Tag="downloads network parts speed limit dns doh connection" Style="{StaticResource OrionCardStyle}" Padding="20">
                 <StackPanel Spacing="14">
                     <TextBlock Text="Downloads &amp; Network" Style="{StaticResource OrionSectionTitleStyle}" />
                     <Grid ColumnDefinitions="Auto,Auto" ColumnSpacing="16">
@@ -61,8 +73,8 @@
                 </StackPanel>
             </Border>
 
-            <!-- VirusTotal API Key (Windows Credential Manager) -->
-            <Border Style="{StaticResource OrionCardStyle}" Padding="20">
+            <!-- Security: VirusTotal API Key (Windows Credential Manager) -->
+            <Border x:Name="CardSecurity" Tag="security virustotal hash api key privacy" Style="{StaticResource OrionCardStyle}" Padding="20">
                 <StackPanel Spacing="12">
                     <TextBlock Text="VirusTotal Hash Lookup (Optional)" Style="{StaticResource OrionSectionTitleStyle}" />
                     <TextBlock Text="Privacy: Only the file's SHA-256 hash is sent to virustotal.com. Your API key is stored in Windows Credential Manager, never logged, and only sent to https://www.virustotal.com." Foreground="{ThemeResource OrionTextSecondaryBrush}" TextWrapping="Wrap" />
@@ -74,8 +86,8 @@
                 </StackPanel>
             </Border>
 
-            <!-- GitHub Token (Windows Credential Manager) -->
-            <Border Style="{StaticResource OrionCardStyle}" Padding="20">
+            <!-- Accounts: GitHub Token (Windows Credential Manager) -->
+            <Border x:Name="CardAccounts" Tag="accounts github token rate limit pat" Style="{StaticResource OrionCardStyle}" Padding="20">
                 <StackPanel Spacing="14">
                     <TextBlock Text="GitHub Personal Access Token" Style="{StaticResource OrionSectionTitleStyle}" />
                     <TextBlock Text="Stored in Windows Credential Manager. Increases GitHub API limit from 60/hr to 5,000/hr." Foreground="{ThemeResource OrionTextSecondaryBrush}" TextWrapping="Wrap" />
@@ -90,8 +102,8 @@
                 </StackPanel>
             </Border>
 
-            <!-- Background Updates & Ignored Updates -->
-            <Border Style="{StaticResource OrionCardStyle}" Padding="20">
+            <!-- Updates: Background Updates & Ignored Updates -->
+            <Border x:Name="CardUpdates" Tag="updates background schedule quiet hours ignored" Style="{StaticResource OrionCardStyle}" Padding="20">
                 <StackPanel Spacing="14">
                     <TextBlock Text="Background Update Checks (Notify Only)" Style="{StaticResource OrionSectionTitleStyle}" />
                     <TextBlock Text="Uses per-user Windows Task Scheduler (no admin) and skips metered networks, battery saver, offline state, and quiet hours." Foreground="{ThemeResource OrionTextSecondaryBrush}" TextWrapping="Wrap" />
@@ -133,8 +145,8 @@
                 </StackPanel>
             </Border>
 
-            <!-- Catalog & Freshness -->
-            <Border Style="{StaticResource OrionCardStyle}" Padding="20">
+            <!-- Advanced: Catalog & Offline Snapshot + Store Self-Update -->
+            <Border x:Name="CardAdvanced" Tag="advanced catalog snapshot refresh store self-update" Style="{StaticResource OrionCardStyle}" Padding="20">
                 <StackPanel Spacing="12">
                     <TextBlock Text="Catalog &amp; Offline Snapshot" Style="{StaticResource OrionSectionTitleStyle}" />
                     <TextBlock Text="Orion Store embeds a compressed PC catalog snapshot for instant offline first launch and lazily loads additional shards on demand."
@@ -160,7 +172,7 @@
             </Border>
 
             <!-- About -->
-            <Border Style="{StaticResource OrionCardStyle}" Padding="20">
+            <Border x:Name="CardAbout" Tag="about license gpl upstream telemetry" Style="{StaticResource OrionCardStyle}" Padding="20">
                 <StackPanel Spacing="6">
                     <TextBlock Text="About Orion Store" Style="{StaticResource OrionSectionTitleStyle}" />
                     <TextBlock Text="Native Windows 11 WinUI 3 client for Orion Store. Upstream project by RookieZ (RookieEnough/Orion-Store)." Foreground="{ThemeResource OrionTextSecondaryBrush}" TextWrapping="Wrap" />

@@ -10,10 +10,10 @@
     <Grid RowDefinitions="Auto,*" Padding="28,22" RowSpacing="16">
         <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
             <StackPanel Spacing="2">
-                <TextBlock Text="Downloads" Style="{StaticResource OrionPageTitleStyle}" />
+                <TextBlock x:Uid="DownloadsTitle" Text="Downloads" Style="{StaticResource OrionPageTitleStyle}" AutomationProperties.HeadingLevel="Level1" />
                 <TextBlock Text="Queue, progress, pause, cancel, retry, and SHA-256 verification. Drag &amp; drop a local installer anywhere." Style="{StaticResource OrionPageSubtitleStyle}" />
             </StackPanel>
-            <Button Grid.Column="1" Content="Install local file..." CornerRadius="8" Padding="14,7" Click="OnPickLocalFileClicked" />
+            <Button Grid.Column="1" Content="Install local file..." CornerRadius="{StaticResource OrionControlRadius}" Padding="14,7" Click="OnPickLocalFileClicked" />
         </Grid>
 
         <Border Grid.Row="1" Style="{StaticResource OrionCardStyle}" VerticalAlignment="Top" Padding="24"
@@ -36,25 +36,35 @@
                                         <TextBlock Text="{x:Bind AppName}" FontSize="14" FontWeight="SemiBold" Foreground="{ThemeResource OrionTextPrimaryBrush}" />
                                         <TextBlock Text="{x:Bind FileName}" Style="{StaticResource OrionMonoMetaStyle}" />
                                     </StackPanel>
-                                    <Border Grid.Column="2" Style="{StaticResource OrionTagStyle}">
-                                        <TextBlock Text="{x:Bind StatusDetail, Mode=OneWay}" Style="{StaticResource OrionMonoMetaStyle}" FontSize="10" />
-                                    </Border>
+                                    <StackPanel Grid.Column="2" HorizontalAlignment="Right" Spacing="4">
+                                        <Border Style="{StaticResource OrionTagStyle}">
+                                            <TextBlock Text="{x:Bind StatusDetail, Mode=OneWay}" Style="{StaticResource OrionMonoMetaStyle}" FontSize="10" />
+                                        </Border>
+                                        <TextBlock Text="{x:Bind SpeedAndEta, Mode=OneWay}" Style="{StaticResource OrionMonoMetaStyle}" FontSize="10" HorizontalAlignment="Right" />
+                                    </StackPanel>
                                 </Grid>
 
                                 <ProgressBar Value="{x:Bind ProgressPercent, Mode=OneWay}" Maximum="100" />
 
+                                <Expander Header="{x:Bind FriendlyFailureSummary, Mode=OneWay}"
+                                          IsExpanded="False"
+                                          Visibility="{x:Bind HasFailure, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                                    <TextBlock Text="{x:Bind ErrorMessage, Mode=OneWay}" Style="{StaticResource OrionMonoMetaStyle}" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                                </Expander>
+
                                 <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                                     <TextBlock Text="{x:Bind LocalFilePath}" Style="{StaticResource OrionMonoMetaStyle}" TextTrimming="CharacterEllipsis" />
                                     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
-                                        <Button Content="Pause" CornerRadius="8" Click="OnPauseClicked" Tag="{x:Bind Id}"
+                                        <Button Content="Open folder" CornerRadius="{StaticResource OrionControlRadius}" Click="OnOpenFolderClicked" Tag="{x:Bind LocalFilePath}" />
+                                        <Button Content="Pause" CornerRadius="{StaticResource OrionControlRadius}" Click="OnPauseClicked" Tag="{x:Bind Id}"
                                                 Visibility="{x:Bind CanPause, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
-                                        <Button Content="Resume" CornerRadius="8" Click="OnResumeClicked" Tag="{x:Bind Id}"
+                                        <Button Content="Resume" CornerRadius="{StaticResource OrionControlRadius}" Click="OnResumeClicked" Tag="{x:Bind Id}"
                                                 Visibility="{x:Bind CanResume, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
-                                        <Button Content="Retry" CornerRadius="8" Click="OnRetryClicked" Tag="{x:Bind Id}"
+                                        <Button Content="Retry" CornerRadius="{StaticResource OrionControlRadius}" Click="OnRetryClicked" Tag="{x:Bind Id}"
                                                 Visibility="{x:Bind CanRetry, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
-                                        <Button Content="Install" Style="{ThemeResource AccentButtonStyle}" CornerRadius="8" Click="OnInstallClicked" Tag="{x:Bind}"
+                                        <Button Content="Install" Style="{ThemeResource AccentButtonStyle}" CornerRadius="{StaticResource OrionControlRadius}" Click="OnInstallClicked" Tag="{x:Bind}"
                                                 Visibility="{x:Bind CanInstall, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
-                                        <Button Content="Cancel" CornerRadius="8" Click="OnCancelClicked" Tag="{x:Bind Id}"
+                                        <Button Content="Cancel" CornerRadius="{StaticResource OrionControlRadius}" Click="OnCancelClicked" Tag="{x:Bind Id}"
                                                 Visibility="{x:Bind CanCancel, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
                                     </StackPanel>
                                 </Grid>

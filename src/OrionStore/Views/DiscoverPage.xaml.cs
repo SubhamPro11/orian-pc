@@ -39,4 +39,9 @@ public sealed partial class DiscoverPage : Page
             ViewModel.BrowseCategory(category);
         }
     }
+
+    private void OnOpenUpdatesClicked(object sender, RoutedEventArgs e)
+    {
+        ViewModel.NavigateTo("Updates");
+    }
 }
