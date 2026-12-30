@@ -47,7 +47,9 @@
                 <StackPanel Spacing="10">
                     <Grid ColumnDefinitions="Auto,*,*" ColumnSpacing="12">
                         <ComboBox x:Name="ProviderBox" Header="Provider" Width="170" CornerRadius="8" SelectionChanged="OnProviderChanged" />
-                        <TextBox Grid.Column="1" x:Name="ModelBox" Header="Model" PlaceholderText="Default model" CornerRadius="8" />
+                        <StackPanel Grid.Column="1" Spacing="4">
+                            <ComboBox x:Name="ModelBox" Header="Model (default fallback may be outdated)" IsEditable="True" HorizontalAlignment="Stretch" CornerRadius="8" />
+                        </StackPanel>
                         <PasswordBox Grid.Column="2" x:Name="ApiKeyBox" Header="API Key (Credential Manager)" PlaceholderText="Paste key..." CornerRadius="8" />
                     </Grid>
                     <Grid x:Name="CustomUrlRow" ColumnDefinitions="*,Auto" ColumnSpacing="12" Visibility="Collapsed">
@@ -57,6 +59,7 @@
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" VerticalAlignment="Center">
                         <TextBlock x:Name="EndpointPreviewText" Text="" Style="{StaticResource OrionMonoMetaStyle}" TextWrapping="Wrap" VerticalAlignment="Center" />
                         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                            <Button x:Name="LoadModelsBtn" Content="Load models" CornerRadius="8" Padding="12,6" Click="OnLoadModelsClicked" />
                             <Button Content="Save settings &amp; key" CornerRadius="8" Padding="12,6" Click="OnSaveAiSettingsClicked" />
                             <Button Content="Clear key" CornerRadius="8" Padding="12,6" Click="OnClearAiKeyClicked" />
                         </StackPanel>

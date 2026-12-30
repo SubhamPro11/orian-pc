@@ -117,6 +117,35 @@ public sealed partial class AiPage : Page
 
     private void OnCustomUrlChanged(object sender, TextChangedEventArgs e) => UpdateEndpointPreview();
 
+    private async void OnLoadModelsClicked(object sender, RoutedEventArgs e)
+    {
+        if (ProviderBox.SelectedItem is not AiProvider p) return;
+        LoadModelsBtn.IsEnabled = false;
+        AiStatusText.Text = $"Loading models for {p}...";
+        try
+        {
+            var models = await _ai.FetchModelsAsync(p, CustomUrlBox.Text);
+            if (models.Count > 0)
+            {
+                ModelBox.ItemsSource = models;
+                ModelBox.SelectedItem = models[0];
+                AiStatusText.Text = $"Loaded {models.Count} model(s) for {p}.";
+            }
+            else
+            {
+                AiStatusText.Text = $"No models returned by {p}; using fallback default (may be outdated).";
+            }
+        }
+        catch (Exception ex)
+        {
+            AiStatusText.Text = ex.Message;
+        }
+        finally
+        {
+            LoadModelsBtn.IsEnabled = true;
+        }
+    }
+
     private void OnSaveAiSettingsClicked(object sender, RoutedEventArgs e)
     {
         if (ProviderBox.SelectedItem is not AiProvider p) return;

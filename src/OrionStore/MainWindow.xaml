@@ -13,6 +13,14 @@
           AllowDrop="True" DragOver="OnWindowDragOver" Drop="OnWindowDrop">
         <Grid.KeyboardAccelerators>
             <KeyboardAccelerator Key="K" Modifiers="Control" Invoked="OnFocusSearchAccelerator" />
+            <KeyboardAccelerator Key="Number1" Modifiers="Control" Invoked="OnShortcutPageAccelerator" />
+            <KeyboardAccelerator Key="Number2" Modifiers="Control" Invoked="OnShortcutPageAccelerator" />
+            <KeyboardAccelerator Key="Number3" Modifiers="Control" Invoked="OnShortcutPageAccelerator" />
+            <KeyboardAccelerator Key="Number4" Modifiers="Control" Invoked="OnShortcutPageAccelerator" />
+            <KeyboardAccelerator Key="Number5" Modifiers="Control" Invoked="OnShortcutPageAccelerator" />
+            <KeyboardAccelerator Key="Number6" Modifiers="Control" Invoked="OnShortcutPageAccelerator" />
+            <KeyboardAccelerator Key="Number7" Modifiers="Control" Invoked="OnShortcutPageAccelerator" />
+            <KeyboardAccelerator Key="Escape" Invoked="OnEscapeAccelerator" />
         </Grid.KeyboardAccelerators>
 
         <Grid.RowDefinitions>
@@ -151,5 +159,61 @@
                 <Frame x:Name="ContentFrame" />
             </Border>
         </NavigationView>
+
+        <!-- Ctrl+K Command Palette Overlay -->
+        <Grid x:Name="CommandPaletteOverlay"
+              Grid.RowSpan="2"
+              Background="{ThemeResource OrionScrimBrush}"
+              Visibility="Collapsed"
+              AutomationProperties.Name="Command Palette"
+              KeyDown="OnPaletteOverlayKeyDown"
+              PointerPressed="OnPaletteBackdropPressed">
+            <Border Style="{StaticResource OrionCardStyle}"
+                    Background="{ThemeResource OrionSurfaceElevatedBrush}"
+                    BorderBrush="{ThemeResource OrionAccentBorderBrush}"
+                    Width="560"
+                    MaxHeight="460"
+                    VerticalAlignment="Top"
+                    Margin="0,84,0,0"
+                    Padding="14"
+                    CornerRadius="{StaticResource OrionCardRadius}"
+                    PointerPressed="OnPaletteCardPressed">
+                <StackPanel Spacing="10">
+                    <TextBox x:Name="PaletteInputBox"
+                             AutomationProperties.Name="Search commands, pages, and apps"
+                             PlaceholderText="Type a command, page, or app name..."
+                             CornerRadius="{StaticResource OrionControlRadius}"
+                             TextChanged="OnPaletteTextChanged"
+                             KeyDown="OnPaletteKeyDown" />
+                    <TextBlock x:Name="PaletteLiveStatus"
+                               AutomationProperties.LiveSetting="Polite"
+                               Style="{StaticResource OrionMonoMetaStyle}"
+                               FontSize="11" />
+                    <ListView x:Name="PaletteResultsList"
+                              AutomationProperties.Name="Command palette results"
+                              MaxHeight="320"
+                              SelectionMode="Single"
+                              IsItemClickEnabled="True"
+                              ItemClick="OnPaletteItemClick">
+                        <ListView.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <ItemsStackPanel />
+                            </ItemsPanelTemplate>
+                        </ListView.ItemsPanel>
+                        <ListView.ItemTemplate>
+                            <DataTemplate>
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" Padding="4,6">
+                                    <Border Style="{StaticResource OrionTagStyle}">
+                                        <TextBlock Text="{Binding Category}" Style="{StaticResource OrionMonoMetaStyle}" FontSize="10" />
+                                    </Border>
+                                    <TextBlock Grid.Column="1" Text="{Binding Title}" Foreground="{ThemeResource OrionTextPrimaryBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Grid.Column="2" Text="{Binding Subtitle}" Style="{StaticResource OrionMonoMetaStyle}" VerticalAlignment="Center" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                </StackPanel>
+            </Border>
+        </Grid>
     </Grid>
 </Window>

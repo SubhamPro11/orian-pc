@@ -25,10 +25,11 @@
                     <SolidColorBrush x:Key="OrionTextPrimaryBrush" Color="#F5F5F5" />
                     <SolidColorBrush x:Key="OrionTextSecondaryBrush" Color="#A1A1A1" />
                     <SolidColorBrush x:Key="OrionTextTertiaryBrush" Color="#737373" />
-                    <SolidColorBrush x:Key="OrionAccentBrush" Color="#7468F5" />
-                    <SolidColorBrush x:Key="OrionAccentSoftBrush" Color="#23203D" />
-                    <SolidColorBrush x:Key="OrionAccentBorderBrush" Color="#463E96" />
-                    <SolidColorBrush x:Key="OrionAccentTextBrush" Color="#A89FFF" />
+                    <SolidColorBrush x:Key="OrionAccentBrush" Color="#5B5FDE" />
+                    <SolidColorBrush x:Key="OrionAccentSoftBrush" Color="#1F203D" />
+                    <SolidColorBrush x:Key="OrionAccentBorderBrush" Color="#3A3D8F" />
+                    <SolidColorBrush x:Key="OrionAccentTextBrush" Color="#A5A8FF" />
+                    <SolidColorBrush x:Key="OrionScrimBrush" Color="#99000000" />
                     <SolidColorBrush x:Key="OrionSuccessBrush" Color="#3FB950" />
                     <SolidColorBrush x:Key="OrionSuccessSoftBrush" Color="#162C1B" />
                     <SolidColorBrush x:Key="OrionWarningBrush" Color="#D29922" />
@@ -51,10 +52,11 @@
                     <SolidColorBrush x:Key="OrionTextPrimaryBrush" Color="#16161A" />
                     <SolidColorBrush x:Key="OrionTextSecondaryBrush" Color="#52525B" />
                     <SolidColorBrush x:Key="OrionTextTertiaryBrush" Color="#71717A" />
-                    <SolidColorBrush x:Key="OrionAccentBrush" Color="#6357E8" />
-                    <SolidColorBrush x:Key="OrionAccentSoftBrush" Color="#EEECFD" />
-                    <SolidColorBrush x:Key="OrionAccentBorderBrush" Color="#C5BFF8" />
-                    <SolidColorBrush x:Key="OrionAccentTextBrush" Color="#4F44C8" />
+                    <SolidColorBrush x:Key="OrionAccentBrush" Color="#5B5FDE" />
+                    <SolidColorBrush x:Key="OrionAccentSoftBrush" Color="#EDEDFC" />
+                    <SolidColorBrush x:Key="OrionAccentBorderBrush" Color="#C2C4F8" />
+                    <SolidColorBrush x:Key="OrionAccentTextBrush" Color="#4447B8" />
+                    <SolidColorBrush x:Key="OrionScrimBrush" Color="#66000000" />
                     <SolidColorBrush x:Key="OrionSuccessBrush" Color="#1A7F37" />
                     <SolidColorBrush x:Key="OrionSuccessSoftBrush" Color="#D1FAE5" />
                     <SolidColorBrush x:Key="OrionWarningBrush" Color="#9A6700" />
@@ -66,24 +68,35 @@
 
             <FontFamily x:Key="OrionMonoFont">Cascadia Mono, Consolas</FontFamily>
 
-            <!-- Brand Accent (#7468F5) -->
-            <Color x:Key="SystemAccentColor">#7468F5</Color>
-            <SolidColorBrush x:Key="AccentButtonBackground" Color="#7468F5" />
-            <SolidColorBrush x:Key="AccentButtonBackgroundPointerOver" Color="#857AF7" />
-            <SolidColorBrush x:Key="AccentButtonBackgroundPressed" Color="#5E52DB" />
+            <!-- 4px Spacing Grid & Radius Tokens -->
+            <x:Double x:Key="OrionSpace1">4</x:Double>
+            <x:Double x:Key="OrionSpace2">8</x:Double>
+            <x:Double x:Key="OrionSpace3">12</x:Double>
+            <x:Double x:Key="OrionSpace4">16</x:Double>
+            <x:Double x:Key="OrionSpace5">20</x:Double>
+            <x:Double x:Key="OrionSpace6">24</x:Double>
+            <x:Double x:Key="OrionSpace7">28</x:Double>
+            <CornerRadius x:Key="OrionControlRadius">4</CornerRadius>
+            <CornerRadius x:Key="OrionCardRadius">8</CornerRadius>
+
+            <!-- Logo Accent (#5B5FDE) -->
+            <Color x:Key="SystemAccentColor">#5B5FDE</Color>
+            <SolidColorBrush x:Key="AccentButtonBackground" Color="#5B5FDE" />
+            <SolidColorBrush x:Key="AccentButtonBackgroundPointerOver" Color="#6F73E8" />
+            <SolidColorBrush x:Key="AccentButtonBackgroundPressed" Color="#494DC7" />
             <SolidColorBrush x:Key="AccentButtonForeground" Color="#FFFFFF" />
             <SolidColorBrush x:Key="AccentButtonForegroundPointerOver" Color="#FFFFFF" />
             <SolidColorBrush x:Key="AccentButtonForegroundPressed" Color="#E8E8EE" />
-            <SolidColorBrush x:Key="ToggleSwitchFillOn" Color="#7468F5" />
-            <SolidColorBrush x:Key="ToggleSwitchFillOnPointerOver" Color="#857AF7" />
-            <SolidColorBrush x:Key="ToggleSwitchFillOnPressed" Color="#5E52DB" />
-            <SolidColorBrush x:Key="ToggleButtonBackgroundChecked" Color="#7468F5" />
-            <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPointerOver" Color="#857AF7" />
-            <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPressed" Color="#5E52DB" />
+            <SolidColorBrush x:Key="ToggleSwitchFillOn" Color="#5B5FDE" />
+            <SolidColorBrush x:Key="ToggleSwitchFillOnPointerOver" Color="#6F73E8" />
+            <SolidColorBrush x:Key="ToggleSwitchFillOnPressed" Color="#494DC7" />
+            <SolidColorBrush x:Key="ToggleButtonBackgroundChecked" Color="#5B5FDE" />
+            <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPointerOver" Color="#6F73E8" />
+            <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPressed" Color="#494DC7" />
             <SolidColorBrush x:Key="ToggleButtonForegroundChecked" Color="#FFFFFF" />
             <SolidColorBrush x:Key="ToggleButtonForegroundCheckedPointerOver" Color="#FFFFFF" />
             <SolidColorBrush x:Key="ToggleButtonForegroundCheckedPressed" Color="#E8E8EE" />
-            <SolidColorBrush x:Key="NavigationViewSelectionIndicatorForeground" Color="#7468F5" />
+            <SolidColorBrush x:Key="NavigationViewSelectionIndicatorForeground" Color="#5B5FDE" />
 
             <Style x:Key="OrionCardStyle" TargetType="Border">
                 <Setter Property="Background" Value="{ThemeResource OrionSurfaceBrush}" />

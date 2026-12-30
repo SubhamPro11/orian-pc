@@ -72,9 +72,197 @@ public sealed partial class MainWindow : Window
 
     private void OnFocusSearchAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
     {
-        TitleSearchBox.Focus(FocusState.Programmatic);
+        if (CommandPaletteOverlay.Visibility == Visibility.Visible)
+        {
+            CloseCommandPalette();
+        }
+        else
+        {
+            OpenCommandPalette();
+        }
         args.Handled = true;
     }
+
+    private object? _prePaletteFocus;
+
+    private void OnShortcutPageAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        var num = sender.Key switch
+        {
+            VirtualKey.Number1 => 1,
+            VirtualKey.Number2 => 2,
+            VirtualKey.Number3 => 3,
+            VirtualKey.Number4 => 4,
+            VirtualKey.Number5 => 5,
+            VirtualKey.Number6 => 6,
+            VirtualKey.Number7 => 7,
+            _ => 0
+        };
+        var tag = WindowShortcutLogic.ResolveCtrlNumberTag(num);
+        if (tag != null)
+        {
+            CloseCommandPalette();
+            NavigateByTag(tag);
+            args.Handled = true;
+        }
+    }
+
+    private void OnEscapeAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        var focused = RootGrid.XamlRoot != null ? FocusManager.GetFocusedElement(RootGrid.XamlRoot) : null;
+        bool isTextBoxFocused = focused is TextBox or PasswordBox or AutoSuggestBox;
+        bool isDialogOpen = RootGrid.XamlRoot != null &&
+                            Microsoft.UI.Xaml.Media.VisualTreeHelper.GetOpenPopupsForXamlRoot(RootGrid.XamlRoot)
+                                .Any(p => p.Child is ContentDialog);
+        bool isAiStreaming = ((App)Application.Current).Services.GetService<IOrionAiService>()?.IsStreaming ?? false;
+
+        var action = WindowShortcutLogic.ShouldHandleEscape(
+            CommandPaletteOverlay.Visibility == Visibility.Visible,
+            isTextBoxFocused,
+            isDialogOpen,
+            isAiStreaming,
+            ContentFrame.CanGoBack);
+
+        if (action == EscapeAction.ClosePalette)
+        {
+            CloseCommandPalette();
+            args.Handled = true;
+        }
+        else if (action == EscapeAction.GoBack)
+        {
+            ContentFrame.GoBack();
+            SyncSidebarToCurrentPage();
+            args.Handled = true;
+        }
+    }
+
+    private void SyncSidebarToCurrentPage()
+    {
+        var tag = ContentFrame.CurrentSourcePageType switch
+        {
+            var t when t == typeof(DiscoverPage) => "Discover",
+            var t when t == typeof(BrowsePage) => "Browse",
+            var t when t == typeof(UpdatesPage) => "Updates",
+            var t when t == typeof(InstalledPage) => "Installed",
+            var t when t == typeof(DownloadsPage) => "Downloads",
+            var t when t == typeof(OrbitPage) => "Orbit",
+            var t when t == typeof(AiPage) => "Ai",
+            var t when t == typeof(SubmitPage) => "Submit",
+            var t when t == typeof(AdminPage) => "Admin",
+            var t when t == typeof(SettingsPage) => "Settings",
+            _ => null
+        };
+        if (tag != null) SyncSidebarSelection(tag);
+    }
+
+    private void OpenCommandPalette()
+    {
+        _prePaletteFocus = RootGrid.XamlRoot != null ? FocusManager.GetFocusedElement(RootGrid.XamlRoot) : null;
+        PaletteInputBox.Text = string.Empty;
+        FilterCommandPalette(string.Empty);
+        CommandPaletteOverlay.Visibility = Visibility.Visible;
+        PaletteInputBox.Focus(FocusState.Programmatic);
+    }
+
+    private void CloseCommandPalette()
+    {
+        if (CommandPaletteOverlay.Visibility != Visibility.Visible) return;
+        CommandPaletteOverlay.Visibility = Visibility.Collapsed;
+        if (_prePaletteFocus is Control ctrl)
+        {
+            ctrl.Focus(FocusState.Programmatic);
+        }
+        _prePaletteFocus = null;
+    }
+
+    private void FilterCommandPalette(string query)
+    {
+        var results = CommandPaletteService.FilterAndRank(query, ViewModel.AllApps);
+        PaletteResultsList.ItemsSource = results;
+        PaletteLiveStatus.Text = $"{results.Count} command or app result(s)";
+        if (results.Count > 0) PaletteResultsList.SelectedIndex = 0;
+    }
+
+    private void ExecutePaletteItem(CommandPaletteItem item)
+    {
+        CloseCommandPalette();
+        if (item.ActionKind == PaletteActionKind.Refresh)
+        {
+            if (item.TargetTag == "Updates")
+            {
+                NavigateByTag("Updates");
+                _ = ViewModel.RefreshInstalledAndUpdatesAsync();
+            }
+            else
+            {
+                _ = ViewModel.LoadCatalogAsync();
+            }
+            return;
+        }
+
+        if (item.TargetTag == "AppDetail" && item.TargetApp != null)
+        {
+            ViewModel.OpenAppDetail(item.TargetApp);
+        }
+        else if (!string.IsNullOrWhiteSpace(item.TargetTag))
+        {
+            NavigateByTag(item.TargetTag);
+        }
+    }
+
+    private void OnPaletteOverlayKeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        // Focus trap: keep Tab cycling between PaletteInputBox and PaletteResultsList while open
+        if (e.Key == VirtualKey.Tab && CommandPaletteOverlay.Visibility == Visibility.Visible)
+        {
+            var focused = RootGrid.XamlRoot != null ? FocusManager.GetFocusedElement(RootGrid.XamlRoot) : null;
+            if (ReferenceEquals(focused, PaletteInputBox))
+                PaletteResultsList.Focus(FocusState.Programmatic);
+            else
+                PaletteInputBox.Focus(FocusState.Programmatic);
+            e.Handled = true;
+        }
+    }
+
+    private void OnPaletteTextChanged(object sender, TextChangedEventArgs e)
+    {
+        FilterCommandPalette(PaletteInputBox.Text);
+    }
+
+    private void OnPaletteKeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if (e.Key == VirtualKey.Down && PaletteResultsList.Items.Count > 0)
+        {
+            PaletteResultsList.SelectedIndex = Math.Min(PaletteResultsList.SelectedIndex + 1, PaletteResultsList.Items.Count - 1);
+            e.Handled = true;
+        }
+        else if (e.Key == VirtualKey.Up && PaletteResultsList.Items.Count > 0)
+        {
+            PaletteResultsList.SelectedIndex = Math.Max(PaletteResultsList.SelectedIndex - 1, 0);
+            e.Handled = true;
+        }
+        else if (e.Key == VirtualKey.Enter && PaletteResultsList.SelectedItem is CommandPaletteItem item)
+        {
+            ExecutePaletteItem(item);
+            e.Handled = true;
+        }
+        else if (e.Key == VirtualKey.Escape)
+        {
+            CloseCommandPalette();
+            e.Handled = true;
+        }
+    }
+
+    private void OnPaletteItemClick(object sender, ItemClickEventArgs e)
+    {
+        if (e.ClickedItem is CommandPaletteItem item)
+        {
+            ExecutePaletteItem(item);
+        }
+    }
+
+    private void OnPaletteBackdropPressed(object sender, PointerRoutedEventArgs e) => CloseCommandPalette();
+    private void OnPaletteCardPressed(object sender, PointerRoutedEventArgs e) => e.Handled = true;
 
     private void OnSearchTextChanged(AutoSuggestBox sender, AutoSuggestBoxTextChangedEventArgs args)
     {

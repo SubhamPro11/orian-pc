@@ -11,8 +11,10 @@ public interface IOrionAiService
 {
     AiSettings Settings { get; }
     IReadOnlyList<AiChatMessage> History { get; }
+    bool IsStreaming { get; }
     void SaveSettings(AiSettings settings);
     void DeleteAllHistory();
+    Task<List<string>> FetchModelsAsync(AiProvider provider, string? customUrl = null, CancellationToken ct = default);
     IAsyncEnumerable<string> StreamChatAsync(
         string userPrompt,
         string? optionalAppContext = null,
@@ -35,6 +37,7 @@ public sealed class OrionAiService : IOrionAiService
 
     public AiSettings Settings { get; private set; }
     public IReadOnlyList<AiChatMessage> History => _history.AsReadOnly();
+    public bool IsStreaming { get; private set; }
 
     public OrionAiService(
         HttpClient? http,
@@ -129,6 +132,73 @@ public sealed class OrionAiService : IOrionAiService
             AiProvider.Custom => ValidateCustomEndpoint(customUrl).NormalizedUrl ?? "(invalid custom URL)",
             _ => string.Empty
         };
+    }
+
+    public static string ResolveModelsUrl(AiProvider provider, string? customUrl) => provider switch
+    {
+        AiProvider.Gemini => "https://generativelanguage.googleapis.com/v1beta/models",
+        AiProvider.OpenAI => "https://api.openai.com/v1/models",
+        AiProvider.Claude => "https://api.anthropic.com/v1/models",
+        AiProvider.OpenRouter => "https://openrouter.ai/api/v1/models",
+        AiProvider.Groq => "https://api.groq.com/openai/v1/models",
+        AiProvider.DeepSeek => "https://api.deepseek.com/models",
+        AiProvider.Mistral => "https://api.mistral.ai/v1/models",
+        AiProvider.Custom => ValidateCustomEndpoint(customUrl).NormalizedUrl is { } u
+            ? u.Replace("/chat/completions", "/models", StringComparison.OrdinalIgnoreCase)
+            : string.Empty,
+        _ => string.Empty
+    };
+
+    public async Task<List<string>> FetchModelsAsync(AiProvider provider, string? customUrl = null, CancellationToken ct = default)
+    {
+        var apiKey = _credentials.GetAiApiKey(provider);
+        if (string.IsNullOrWhiteSpace(apiKey))
+            throw new InvalidOperationException($"Save an API key for {provider} first.");
+
+        var url = ResolveModelsUrl(provider, customUrl);
+        if (string.IsNullOrWhiteSpace(url))
+            throw new InvalidOperationException("Enter a valid custom endpoint first.");
+
+        using var req = new HttpRequestMessage(HttpMethod.Get, url);
+        req.Headers.UserAgent.ParseAdd("OrionStorePC/1.0");
+        if (provider == AiProvider.Gemini)
+            req.Headers.Add("x-goog-api-key", apiKey);
+        else if (provider == AiProvider.Claude)
+        {
+            req.Headers.Add("x-api-key", apiKey);
+            req.Headers.Add("anthropic-version", "2023-06-01");
+        }
+        else
+            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
+
+        using var resp = await _http.SendAsync(req, ct);
+        if ((int)resp.StatusCode is >= 300 and < 400)
+            throw new InvalidOperationException($"{provider} returned a blocked redirect (HTTP {(int)resp.StatusCode}).");
+        if (resp.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+            throw new InvalidOperationException($"Authentication failed for {provider} (HTTP {(int)resp.StatusCode}).");
+        if (!resp.IsSuccessStatusCode)
+            throw new InvalidOperationException($"{provider} models request returned HTTP {(int)resp.StatusCode}.");
+
+        var json = await resp.Content.ReadAsStringAsync(ct);
+        using var doc = JsonDocument.Parse(json);
+        var models = new List<string>();
+        if (provider == AiProvider.Gemini && doc.RootElement.TryGetProperty("models", out var gemList))
+        {
+            foreach (var m in gemList.EnumerateArray())
+            {
+                if (m.TryGetProperty("name", out var n) && n.GetString() is { } s)
+                    models.Add(s.StartsWith("models/", StringComparison.Ordinal) ? s[7..] : s);
+            }
+        }
+        else if (doc.RootElement.TryGetProperty("data", out var dataList))
+        {
+            foreach (var m in dataList.EnumerateArray())
+            {
+                if (m.TryGetProperty("id", out var idProp) && idProp.GetString() is { } s)
+                    models.Add(s);
+            }
+        }
+        return models.Distinct(StringComparer.OrdinalIgnoreCase).Take(60).ToList();
     }
 
     public static string FormatUserMessageWithContext(string userPrompt, string? optionalAppContext)
@@ -254,46 +324,53 @@ public sealed class OrionAiService : IOrionAiService
 
             var sb = new StringBuilder();
             long totalBytesRead = 0;
-
-            while (!ct.IsCancellationRequested)
+            IsStreaming = true;
+            try
             {
-                using var idleCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-                idleCts.CancelAfter(StreamIdleTimeout);
-
-                string? line;
-                try
+                while (!ct.IsCancellationRequested)
                 {
-                    line = await reader.ReadLineAsync(idleCts.Token);
+                    using var idleCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                    idleCts.CancelAfter(StreamIdleTimeout);
+
+                    string? line;
+                    try
+                    {
+                        line = await reader.ReadLineAsync(idleCts.Token);
+                    }
+                    catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+                    {
+                        throw new InvalidOperationException($"{provider} stream idle timeout elapsed.");
+                    }
+
+                    if (line == null) break;
+                    totalBytesRead += Encoding.UTF8.GetByteCount(line) + 1;
+                    if (totalBytesRead > MaxResponseBytes)
+                    {
+                        _log?.LogInfo($"Orion AI stream truncated at {MaxResponseBytes} bytes for {provider}.");
+                        break;
+                    }
+
+                    if (!line.StartsWith("data:", StringComparison.Ordinal)) continue;
+
+                    var payload = line[5..].Trim();
+                    if (string.IsNullOrEmpty(payload) || payload == "[DONE]") break;
+
+                    var sseError = ExtractSseError(payload);
+                    if (!string.IsNullOrWhiteSpace(sseError))
+                        throw new InvalidOperationException($"{provider} stream error: {sseError}");
+
+                    var delta = ExtractSseDelta(provider, payload);
+                    if (!string.IsNullOrEmpty(delta))
+                    {
+                        sb.Append(delta);
+                        assistantMsg.Content = sb.ToString();
+                        yield return delta;
+                    }
                 }
-                catch (OperationCanceledException) when (!ct.IsCancellationRequested)
-                {
-                    throw new InvalidOperationException($"{provider} stream idle timeout elapsed.");
-                }
-
-                if (line == null) break;
-                totalBytesRead += Encoding.UTF8.GetByteCount(line) + 1;
-                if (totalBytesRead > MaxResponseBytes)
-                {
-                    _log?.LogInfo($"Orion AI stream truncated at {MaxResponseBytes} bytes for {provider}.");
-                    break;
-                }
-
-                if (!line.StartsWith("data:", StringComparison.Ordinal)) continue;
-
-                var payload = line[5..].Trim();
-                if (string.IsNullOrEmpty(payload) || payload == "[DONE]") break;
-
-                var sseError = ExtractSseError(payload);
-                if (!string.IsNullOrWhiteSpace(sseError))
-                    throw new InvalidOperationException($"{provider} stream error: {sseError}");
-
-                var delta = ExtractSseDelta(provider, payload);
-                if (!string.IsNullOrEmpty(delta))
-                {
-                    sb.Append(delta);
-                    assistantMsg.Content = sb.ToString();
-                    yield return delta;
-                }
+            }
+            finally
+            {
+                IsStreaming = false;
             }
 
             SaveHistory();

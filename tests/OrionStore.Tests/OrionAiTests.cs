@@ -206,6 +206,68 @@ public class OrionAiTests
         Assert.Equal("Groq chunk", OrionAiService.ExtractSseDelta(AiProvider.Groq, groq));
     }
 
+    [Theory]
+    [InlineData(HttpStatusCode.Unauthorized, "Authentication failed")]
+    [InlineData(HttpStatusCode.TooManyRequests, "rate limit")]
+    [InlineData(HttpStatusCode.ServiceUnavailable, "outage")]
+    public async Task StreamChatAsync_ReturnsClearProviderErrors(HttpStatusCode status, string expectedSubstring)
+    {
+        var dir = Path.Combine(Path.GetTempPath(), $"orion-ai-err-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var creds = new FakeAiCreds();
+            creds.SaveAiApiKey(AiProvider.Gemini, "key-123");
+            var http = new HttpClient(new StubHandler(_ => new HttpResponseMessage(status)));
+            var ai = new OrionAiService(http, creds, dir);
+            ai.SaveSettings(new AiSettings { Enabled = true, ConsentAccepted = true, ConsentedProvider = AiProvider.Gemini, SelectedProvider = AiProvider.Gemini });
+
+            var ex = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
+            {
+                await foreach (var _ in ai.StreamChatAsync("Test")) { }
+            });
+            Assert.Contains(expectedSubstring, ex.Message, StringComparison.OrdinalIgnoreCase);
+        }
+        finally
+        {
+            try { Directory.Delete(dir, recursive: true); } catch { }
+        }
+    }
+
+    [Fact]
+    public async Task FetchModelsAsync_SendsKeyInHeaderOnly_AndParsesList()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), $"orion-ai-mod-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var creds = new FakeAiCreds();
+            creds.SaveAiApiKey(AiProvider.OpenAI, "sk-header-only-999");
+            string? authHeader = null;
+            string? uriStr = null;
+            var http = new HttpClient(new StubHandler(req =>
+            {
+                authHeader = req.Headers.Authorization?.ToString();
+                uriStr = req.RequestUri!.ToString();
+                return new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent("""{"data":[{"id":"gpt-4o-mini"},{"id":"gpt-4.1"}]}""", Encoding.UTF8, "application/json")
+                };
+            }));
+            var ai = new OrionAiService(http, creds, dir);
+            var models = await ai.FetchModelsAsync(AiProvider.OpenAI);
+
+            Assert.Equal("Bearer sk-header-only-999", authHeader);
+            Assert.DoesNotContain("sk-header", uriStr);
+            Assert.Contains("gpt-4o-mini", models);
+            Assert.Contains("gpt-4.1", models);
+        }
+        finally
+        {
+            try { Directory.Delete(dir, recursive: true); } catch { }
+        }
+    }
+
     private sealed class CapturingLog : ILogService
     {
         public List<string> Entries { get; } = [];

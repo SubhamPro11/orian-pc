@@ -8,7 +8,7 @@
     <Border x:Name="CardBorder"
             Width="316"
             Padding="16"
-            CornerRadius="12"
+            CornerRadius="{StaticResource OrionCardRadius}"
             Background="{ThemeResource OrionSurfaceBrush}"
             BorderBrush="{ThemeResource OrionBorderBrush}"
             BorderThickness="1"

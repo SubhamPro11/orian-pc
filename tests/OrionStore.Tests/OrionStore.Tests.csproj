@@ -43,5 +43,7 @@
     <Compile Include="..\..\src\OrionStore\Services\BackgroundTaskService.cs" Link="Services\BackgroundTaskService.cs" />
     <Compile Include="..\..\src\OrionStore\Services\OrbitService.cs" Link="Services\OrbitService.cs" />
     <Compile Include="..\..\src\OrionStore\Services\OrionAiService.cs" Link="Services\OrionAiService.cs" />
+    <Compile Include="..\..\src\OrionStore\Services\CommandPaletteService.cs" Link="Services\CommandPaletteService.cs" />
+    <Compile Include="..\..\src\OrionStore\Services\WindowShortcutLogic.cs" Link="Services\WindowShortcutLogic.cs" />
   </ItemGroup>
 </Project>
