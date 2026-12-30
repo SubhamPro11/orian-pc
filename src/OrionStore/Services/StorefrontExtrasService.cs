@@ -324,7 +324,15 @@ public static class LocalBackupService
             }
         }
 
-        return (true, $"Schema v{payload.SchemaVersion}: {payload.IgnoredUpdates.Count} ignored update(s), {payload.OrbitSources.Count} Orbit source(s).", payload);
+        var accentNote = string.Empty;
+        if (payload.Settings != null &&
+            !string.IsNullOrWhiteSpace(payload.Settings.AccentHex) &&
+            !ThemePaletteService.ValidateAndDerivePalette(payload.Settings.AccentHex).Valid)
+        {
+            accentNote = " Note: invalid AccentHex will fall back to default #5B5FDE.";
+        }
+
+        return (true, $"Schema v{payload.SchemaVersion}: {payload.IgnoredUpdates.Count} ignored update(s), {payload.OrbitSources.Count} Orbit source(s).{accentNote}", payload);
     }
 
     public static (bool Success, string Summary, BackupUndoSnapshot? UndoSnapshot) ImportJson(

@@ -112,7 +112,7 @@ public sealed partial class SettingsPage : Page
         var dlg = new ContentDialog
         {
             Title = "Import Backup?",
-            Content = $"{preview}\n\nBackground updates remain disabled until you turn them on. Proceed?",
+            Content = $"{preview}\n\nBackground updates remain disabled until you turn them on. Undo is available for this session only (not kept after restart). Proceed?",
             PrimaryButtonText = "Import",
             CloseButtonText = "Cancel",
             DefaultButton = ContentDialogButton.Close,

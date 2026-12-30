@@ -172,7 +172,7 @@ public sealed class UserSettingsService
                 WindowX = loaded.WindowX,
                 WindowY = loaded.WindowY,
                 IsMaximized = loaded.IsMaximized,
-                AccentHex = ThemePaletteService.ValidateAndDerivePalette(loaded.AccentHex).Valid ? loaded.AccentHex : Current.AccentHex
+                AccentHex = ThemePaletteService.ValidateAndDerivePalette(loaded.AccentHex).Valid ? loaded.AccentHex : "#5B5FDE"
             };
             Save(safe);
             return true;

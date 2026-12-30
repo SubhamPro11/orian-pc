@@ -129,6 +129,15 @@ public class StorefrontExtrasTests
             Assert.Equal("Dark", settings2.Current.SelectedTheme);
             Assert.Empty(ignored2.GetAll());
             Assert.Empty(orbit2.GetSources());
+
+            // 4. Invalid AccentHex in backup warns in preview and falls back to default #5B5FDE
+            var badAccentBackup = """{"SchemaVersion":1,"Settings":{"SelectedTheme":"Dark","AccentHex":"#FFFF99"}}""";
+            var (prevOk, prevMsg, _) = LocalBackupService.PreviewBackup(badAccentBackup);
+            Assert.True(prevOk);
+            Assert.Contains("#5B5FDE", prevMsg);
+            var (impOk, _, _) = LocalBackupService.ImportJson(badAccentBackup, settings2, ignored2, orbit2);
+            Assert.True(impOk);
+            Assert.Equal("#5B5FDE", settings2.Current.AccentHex);
         }
         finally
         {
