@@ -260,6 +260,44 @@ dotnet publish "Orion PC/src/Orion.App/Orion.App.csproj" `
 
 ---
 
+## Privacy & Security Model
+
+- **Zero Telemetry & No Ads:** Orion Store PC contains no advertising SDKs, analytics, or telemetry. Monthly Wrapped statistics stay 100% local in `%LocalAppData%\OrionStore\wrapped_stats.json`.
+- **IP & Third-Party Visibility:** Standard HTTPS requests to GitHub, jsDelivr, and third-party icon/screenshot hosts expose your IP address to those hosts. Optional VirusTotal lookups (`www.virustotal.com`) reveal the queried file's SHA-256 hash. Optional Orion AI prompts (plus any attached app name/version) are sent to your chosen AI provider.
+- **Credential Manager:** GitHub PATs, VirusTotal API keys, and optional Orion AI provider keys are stored in Windows Credential Manager—never in plaintext config files or logs (secrets and URL query strings are redacted in `%LocalAppData%\OrionStore\Logs`).
+- **Signed Catalog & Search Index:** Admin catalog overlays, the daily PC search index (`search_index.json.gz`), and self-update checksums (`checksums.sha256`) are verified with an embedded ECDSA P-256 public key and anti-rollback revision checks.
+
+### Outbound Network Calls
+
+| Host | Purpose | When It Happens | Can User Turn It Off? |
+|---|---|---|---|
+| `raw.githubusercontent.com`, `cdn.jsdelivr.net` | Fetch `Orion-Data` catalog, signed overlay, and daily PC search index | Startup, manual refresh, or scheduled `--background-check` | Offline mode uses local cache/embedded snapshot; background checks can be disabled in Settings |
+| `api.github.com`, `codeberg.org`, `gitlab.com` | Fetch release metadata/assets, Orbit checks, Submit validation, Admin commits, Store self-update | Opening app details, checking updates/Orbit, Submit, Admin, or Check for Store Update | Yes (on-demand; background check & Orbit intervals configurable or off) |
+| `github.com` (avatars & OAuth device flow) | Publisher avatars and Admin sign-in | Rendering missing app icons or signing in on Admin page | Admin sign-in is manual; cached icons stay local |
+| Third-party icon & screenshot URLs | Display app icons and screenshots from catalog entries | Viewing catalog cards or App Detail Overview | Cached locally after first fetch |
+| `cloudflare-dns.com`, `dns.google` | DNS-over-HTTPS (DoH) resolution | Only when DoH is enabled in Settings or after a DNS failure | Yes (off by default in Settings → Downloads) |
+| `www.virustotal.com` | SHA-256 hash lookup (no file uploads) | Only when user saves a VT key and clicks Check / installs | Yes (off without user key; on-demand on App Detail) |
+| WinGet COM / Microsoft WinGet sources | Search, install, upgrade, and list WinGet packages | Searching in Browse or checking/installing WinGet updates | Yes (can be disabled in first-run / WinGet optional) |
+| Chosen AI provider (`generativelanguage.googleapis.com`, `api.openai.com`, `api.anthropic.com`, `openrouter.ai`, `api.groq.com`, `api.deepseek.com`, `api.mistral.ai`, or custom) | Fetch model list or stream plain-text AI chat | Only after user enables Orion AI, consents per provider, and clicks Load models / Send | Yes (off by default) |
+
+---
+
+## Hardware Verification Status
+
+- **Automated tests:** All `130` xUnit tests pass (`-p:TreatWarningsAsErrors=true`) and `x64` / `ARM64` builds succeed with 0 warnings.
+- **Real-hardware Windows 11 QA:** Clean-machine `x64` and `ARM64` verification (EXE/MSI/ZIP install, first-run dialog, live WinUI 3 UI/High Contrast/200% scaling, WinGet COM, DoH, `--background-check` toast, and Store self-upgrade) is **not yet verified on real hardware**. Results will be recorded in [docs/QA.md](docs/QA.md).
+
+---
+
+## Known Limitations
+
+- **SmartScreen warnings:** Unsigned installers from independent developers trigger Windows Defender SmartScreen warnings; Orion Store warns without blocking.
+- **Orbit repositories:** Followed Orbit repositories are added directly by the user and are **not** reviewed by Orion Store.
+- **No safety guarantee:** Authenticode signatures and VirusTotal scan results are evidence only, never a guarantee of safety.
+- **Uninstall Undo scope:** Only apps present in the Orion catalog can be reinstalled via the Installed page's Undo action; standalone Registry/MSIX apps cannot be automatically reinstalled.
+
+---
+
 ## License & credits
 
 ### License

@@ -1,6 +1,14 @@
-# Orion Store PC — Manual QA Checklist (Sections 2–8)
+# Orion Store PC — Manual QA Checklist (Sections 2–10)
 
-All items below are marked `NOT VERIFIED` until executed manually on a clean Windows 11 machine (x64 and ARM64).
+All items below are marked `NOT VERIFIED` until executed manually on a clean Windows 11 machine (**x64** and **ARM64**).
+
+## Clean-Machine Install, Upgrade & Uninstall (x64 & ARM64)
+1. **Fresh Install (EXE, MSI, Portable ZIP):**
+   - Run `OrionStore-<ver>-win-<arch>-setup.exe`, `OrionStore-<ver>-win-<arch>.msi`, and extract `OrionStore-<ver>-win-<arch>-portable.zip` on a clean Windows 11 machine -> Verify Start menu shortcut, app icon, `resources.pri` / `OrionStore.pri`, `Assets\local_apps.json.gz`, `Assets\LICENSE.txt`, and `Assets\THIRD_PARTY_LICENSES.md` are present and app launches cleanly. (`NOT VERIFIED`)
+2. **Store Self-Upgrade:**
+   - Install an older signed version, trigger **Check for Store Update** in Settings -> Advanced -> Verify `SelfUpdateService` verifies `checksums.sha256` + `checksums.sha256.sig` and prompts before running the newer installer. (`NOT VERIFIED`)
+3. **Clean Uninstall:**
+   - Uninstall via Windows Settings -> Apps (for EXE and MSI) -> Verify app files, shortcuts, and the `OrionStoreBackgroundUpdateCheck` scheduled task are removed cleanly. (`NOT VERIFIED`)
 
 ---
 
@@ -46,3 +54,11 @@ All items below are marked `NOT VERIFIED` until executed manually on a clean Win
 4. **Empty / Offline / Error / Rate-limit states:** Disconnect network and verify global Offline banner on every page; trigger GitHub 403/429 and verify global Rate-limit banner; clear catalog/queue/installed lists and verify empty-state cards on Discover, Browse, Updates, Installed, Downloads, Orbit, and Orion AI. (`NOT VERIFIED`)
 5. **High contrast:** Enable Windows High Contrast (Aquatic/Desert/Dusk) -> Verify QR placeholder, InfoBars, borders, and text remain legible without hard-coded colors. (`NOT VERIFIED`)
 6. **Published `resources.pri` & `x:Uid`:** Install via `.exe` setup and `.msi` (or extract portable `.zip`), verify `resources.pri` and `Assets\THIRD_PARTY_LICENSES.md` exist in the install folder, and launch from the install folder (not Visual Studio) to verify `x:Uid` titles and **View Third-Party Licenses** load properly. (`NOT VERIFIED`)
+
+---
+
+## QA Results (Fill In After Real-Hardware Testing)
+
+| Machine (x64 / ARM64) | Windows 11 Build | Commit / Tag | Result | Notes |
+|---|---|---|---|---|
+| | | | | |
