@@ -107,13 +107,13 @@ jobs:
             -p:Version=${{ steps.ver.outputs.version }} `
             -o publish/${{ matrix.arch }}
 
-      - name: Verify resources.pri in published output (${{ matrix.arch }})
+      - name: Verify PRI resource index in published output (${{ matrix.arch }})
         shell: pwsh
         run: |
-          if (-not (Test-Path "publish/${{ matrix.arch }}/resources.pri")) {
-            throw "Missing resources.pri in publish/${{ matrix.arch }}"
+          if (-not (Test-Path "publish/${{ matrix.arch }}/resources.pri") -and -not (Test-Path "publish/${{ matrix.arch }}/OrionStore.pri")) {
+            throw "Missing resources.pri / OrionStore.pri in publish/${{ matrix.arch }}"
           }
-          Write-Host "Verified resources.pri in publish/${{ matrix.arch }}"
+          Write-Host "Verified PRI resource index in publish/${{ matrix.arch }}"
 
       - name: Create portable ZIP (${{ matrix.arch }})
         shell: pwsh

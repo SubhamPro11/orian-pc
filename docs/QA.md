@@ -39,7 +39,7 @@ All items below are marked `NOT VERIFIED` until executed manually on a clean Win
 1. **Off by default & consent:** Open **Orion AI** -> Verify consent screen blocks chat until accepted, states local history storage and user-pays terms, and re-prompts when switching providers. (`NOT VERIFIED`)
 2. **Load models & streaming:** Enter API key -> Click **Load models** -> Send a prompt with optional app context preview -> Verify streaming response, **Stop**, **Copy**, and **Delete all history**. (`NOT VERIFIED`)
 
-## Section 8: UI/UX, Accessibility & Settings
+## Section 8: UI/UX, Accessibility & Settings (Windows App SDK 1.8.260921001)
 1. **Command Palette & shortcuts:** Press `Ctrl+K` -> Verify Command Palette opens with Narrator announcement, arrow keys + Enter, `Tab` focus trap, focus restore on `Esc`, `Ctrl+1..7` matching sidebar order, and `Esc` back navigation. (`NOT VERIFIED`)
 2. **Pages & states:** Verify Discover (Updates card, skeletons, Hidden Gems), Browse (Category/Source/License/Stream filters, Grid/List, Compact), App Detail (`Pivot` tabs, `FlipView` screenshots, safe changelog, `"Check VirusTotal"`), Downloads (sidebar badge, ETA, `Open folder`, failure `Expander`), and Installed (uninstall confirmation + `Undo (Reinstall)`). (`NOT VERIFIED`)
 3. **First run, themes & accessibility:** Test first-run setup on clean profile, window size/position restore, Dark / Light / High Contrast themes, 200% text scaling at `900x600` and `1920x1080`, and `Settings` search + Export/Import. (`NOT VERIFIED`)

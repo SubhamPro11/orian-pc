@@ -14,5 +14,5 @@ See `LICENSE.txt` in this folder (or `LICENSE` in the repository root) for the f
 - **CommunityToolkit.Mvvm** (`8.4.0`) — MIT License (`https://licenses.nuget.org/MIT`)
 - **Microsoft.Extensions.DependencyInjection** (`10.0.16`) — MIT License (`https://licenses.nuget.org/MIT`)
 - **Microsoft.WindowsPackageManager.ComInterop** (`1.29.380`) — MIT License (`https://licenses.nuget.org/MIT`)
-- **Microsoft.WindowsAppSDK** (`1.7.250401001`, self-contained runtime DLLs) — Microsoft Windows App SDK License (`license.txt` in NuGet package)
-- **Microsoft.Windows.SDK.BuildTools** (`10.0.26100.1742`, build-time only) — Microsoft Windows SDK License (`https://aka.ms/WinSDKLicenseURL`)
+- **Microsoft.WindowsAppSDK** (`1.8.260921001`, self-contained runtime DLLs) — Microsoft Windows App SDK License (`license.txt` in NuGet package)
+- **Microsoft.Windows.SDK.BuildTools** (`10.0.26100.4654`, build-time only) — Microsoft Windows SDK License (`https://aka.ms/WinSDKLicenseURL`)

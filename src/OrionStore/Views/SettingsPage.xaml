@@ -174,7 +174,7 @@
             <!-- About -->
             <Border x:Name="CardAbout" Tag="about license gpl upstream telemetry third-party" Style="{StaticResource OrionCardStyle}" Padding="20">
                 <StackPanel Spacing="8">
-                    <TextBlock Text="About Orion Store" Style="{StaticResource OrionSectionTitleStyle}" />
+                    <TextBlock Text="About Orion Store (Unofficial)" Style="{StaticResource OrionSectionTitleStyle}" />
                     <TextBlock Text="Modified Windows version of Orion Store (2026, SubhamPro11). Based on upstream Orion Store by RookieZ (RookieEnough/Orion-Store), preserving all upstream copyright notices." Foreground="{ThemeResource OrionTextSecondaryBrush}" TextWrapping="Wrap" />
                     <TextBlock Text="Licensed under GNU General Public License v3.0 (GPL-3.0). Zero telemetry." Style="{StaticResource OrionMonoMetaStyle}" />
                     <StackPanel Orientation="Horizontal" Spacing="8">
