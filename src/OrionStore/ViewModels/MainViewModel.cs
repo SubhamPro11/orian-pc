@@ -19,6 +19,7 @@ public sealed partial class MainViewModel : ObservableObject
     private readonly IBackgroundTaskService? _backgroundTask;
     private readonly IWinGetService? _winGetService;
     private readonly IOrbitService? _orbitService;
+    private readonly WrappedStatsService? _wrappedStats;
     private readonly ILogService? _logService;
     private readonly SemaphoreSlim _refreshUpdatesLock = new(1, 1);
     private CancellationTokenSource? _wingetSearchCts;
@@ -35,6 +36,7 @@ public sealed partial class MainViewModel : ObservableObject
         IBackgroundTaskService? backgroundTask = null,
         IWinGetService? winGetService = null,
         IOrbitService? orbitService = null,
+        WrappedStatsService? wrappedStats = null,
         ILogService? logService = null)
     {
         _catalogService = catalogService;
@@ -47,6 +49,7 @@ public sealed partial class MainViewModel : ObservableObject
         _backgroundTask = backgroundTask;
         _winGetService = winGetService;
         _orbitService = orbitService;
+        _wrappedStats = wrappedStats;
         _logService = logService;
 
         if (_backgroundTask != null)
@@ -211,7 +214,7 @@ public sealed partial class MainViewModel : ObservableObject
         _ = RefreshInstalledAndUpdatesAsync();
     }
 
-    private void RefreshIgnoredUpdatesList()
+    public void RefreshIgnoredUpdatesList()
     {
         IgnoredUpdates.Clear();
         if (_ignoredUpdates == null) return;
@@ -923,6 +926,8 @@ public sealed partial class MainViewModel : ObservableObject
 
         var result = await _winGetService.UpgradeAsync(pkgId, agreementsAccepted: true, progress);
         ApplyWinGetResult(upd.CatalogApp.Name, dlItem, result);
+        if (result.Success)
+            _wrappedStats?.RecordEvent("Update", upd.CatalogApp.Id, upd.CatalogApp.Name, "WinGet");
         await RefreshInstalledAndUpdatesAsync();
     }
 
@@ -958,9 +963,55 @@ public sealed partial class MainViewModel : ObservableObject
         var dl = await _downloadService.EnqueueAsync(app, variant);
         if (dl.Status == DownloadStatus.Completed)
         {
-            await _installerService.InstallAsync(dl, InstallLocation, confirmAsync);
+            var installedOk = await _installerService.InstallAsync(dl, InstallLocation, confirmAsync);
+            if (installedOk)
+            {
+                var srcLabel = app.Id.StartsWith("orbit:", StringComparison.OrdinalIgnoreCase) ? "Orbit" : "Catalog";
+                _wrappedStats?.RecordEvent("Install", app.Id, app.Name, srcLabel);
+            }
             await RefreshInstalledAndUpdatesAsync();
         }
+    }
+
+    public MonthlyWrappedSummary GetMonthlyWrappedSummary()
+        => _wrappedStats?.GetSummary() ?? new MonthlyWrappedSummary { MonthKey = DateTimeOffset.Now.ToString("yyyy-MM") };
+
+    public void ResetWrappedStats() => _wrappedStats?.Reset();
+
+    public (bool Valid, string? Error) TryApplyAccentHex(string hex)
+    {
+        var (valid, tints, err) = ThemePaletteService.ValidateAndDerivePalette(hex);
+        if (!valid || tints == null) return (false, err);
+
+        var a11y = new Windows.UI.ViewManagement.AccessibilitySettings();
+        if (a11y.HighContrast)
+            return (true, "High Contrast is active; custom accent is ignored.");
+
+        if (ThemePaletteService.TryParseHex(tints.AccentHex, out var r, out var g, out var b))
+        {
+            var color = Windows.UI.Color.FromArgb(255, r, g, b);
+            var res = Application.Current.Resources;
+            foreach (var key in new[] { "OrionAccentBrush", "AccentButtonBackground", "ToggleSwitchFillOn", "ToggleButtonBackgroundChecked", "NavigationViewSelectionIndicatorForeground" })
+            {
+                if (res[key] is Microsoft.UI.Xaml.Media.SolidColorBrush brush)
+                    brush.Color = color;
+            }
+
+            bool isDark = SelectedTheme != "Light";
+            var textHex = isDark ? tints.DarkTextHex : tints.LightTextHex;
+            var borderHex = isDark ? tints.DarkIconBorderHex : tints.LightIconBorderHex;
+            if (ThemePaletteService.TryParseHex(textHex, out var tr, out var tg, out var tb) &&
+                res["OrionAccentTextBrush"] is Microsoft.UI.Xaml.Media.SolidColorBrush textBrush)
+            {
+                textBrush.Color = Windows.UI.Color.FromArgb(255, tr, tg, tb);
+            }
+            if (ThemePaletteService.TryParseHex(borderHex, out var br, out var bg, out var bb) &&
+                res["OrionAccentBorderBrush"] is Microsoft.UI.Xaml.Media.SolidColorBrush borderBrush)
+            {
+                borderBrush.Color = Windows.UI.Color.FromArgb(255, br, bg, bb);
+            }
+        }
+        return (true, null);
     }
 
     public void PauseDownload(Guid id) => _downloadService.Pause(id);

@@ -60,6 +60,7 @@ public partial class App : Application
         });
         services.AddSingleton<ICredentialService, CredentialService>();
         services.AddSingleton<UserSettingsService>();
+        services.AddSingleton<WrappedStatsService>();
         services.AddSingleton<ICatalogSignatureService>(_ => new CatalogSignatureService());
         services.AddSingleton<ICatalogService>(sp =>
             new CatalogService(

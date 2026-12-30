@@ -50,5 +50,6 @@
     <Compile Include="..\..\src\OrionStore\Services\ScreenshotCacheService.cs" Link="Services\ScreenshotCacheService.cs" />
     <Compile Include="..\..\src\OrionStore\Services\DownloadProgressHelper.cs" Link="Services\DownloadProgressHelper.cs" />
     <Compile Include="..\..\src\OrionStore\Services\UserSettingsService.cs" Link="Services\UserSettingsService.cs" />
+    <Compile Include="..\..\src\OrionStore\Services\StorefrontExtrasService.cs" Link="Services\StorefrontExtrasService.cs" />
   </ItemGroup>
 </Project>

@@ -21,6 +21,7 @@ public sealed class UserSettings
     public int? WindowX { get; set; }
     public int? WindowY { get; set; }
     public bool IsMaximized { get; set; }
+    public string AccentHex { get; set; } = "#5B5FDE";
 }
 
 public static class WindowStateHelper
@@ -170,7 +171,8 @@ public sealed class UserSettingsService
                 WindowHeight = Math.Max(600, loaded.WindowHeight),
                 WindowX = loaded.WindowX,
                 WindowY = loaded.WindowY,
-                IsMaximized = loaded.IsMaximized
+                IsMaximized = loaded.IsMaximized,
+                AccentHex = ThemePaletteService.ValidateAndDerivePalette(loaded.AccentHex).Valid ? loaded.AccentHex : Current.AccentHex
             };
             Save(safe);
             return true;

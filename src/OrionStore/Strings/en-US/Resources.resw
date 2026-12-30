@@ -69,4 +69,25 @@
   <data name="SettingsSubtitle.Text" xml:space="preserve">
     <value>Configure appearance, downloads, updates, security, accounts, advanced options, and about.</value>
   </data>
+  <data name="WrappedTitle.Text" xml:space="preserve">
+    <value>Monthly Wrapped (This PC Only)</value>
+  </data>
+  <data name="WrappedSubtitle.Text" xml:space="preserve">
+    <value>Local statistics from your completed installs and updates on this PC. No data ever leaves your machine.</value>
+  </data>
+  <data name="ResetStatsBtn.Content" xml:space="preserve">
+    <value>Reset statistics</value>
+  </data>
+  <data name="BackupTitle.Text" xml:space="preserve">
+    <value>Full Local Backup</value>
+  </data>
+  <data name="ExportBackupBtn.Content" xml:space="preserve">
+    <value>Export Full Backup</value>
+  </data>
+  <data name="ImportBackupBtn.Content" xml:space="preserve">
+    <value>Import Full Backup</value>
+  </data>
+  <data name="ApplyAccentBtn.Content" xml:space="preserve">
+    <value>Apply Accent</value>
+  </data>
 </root>

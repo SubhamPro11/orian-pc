@@ -37,6 +37,14 @@
                     </ComboBox>
                     <TextBox Header="Install Location" Text="{x:Bind ViewModel.InstallLocation, Mode=TwoWay}" CornerRadius="8" />
                     <ToggleSwitch Header="Auto-update PC apps" IsOn="{x:Bind ViewModel.AutoUpdateEnabled, Mode=TwoWay}" />
+                    <Border Height="1" Background="{ThemeResource OrionDividerBrush}" />
+                    <TextBlock Text="Accent Palette (WCAG AA Enforced)" FontSize="13" FontWeight="SemiBold" Foreground="{ThemeResource OrionTextPrimaryBrush}" />
+                    <Grid ColumnDefinitions="Auto,Auto,Auto" ColumnSpacing="10" VerticalAlignment="Bottom">
+                        <ComboBox x:Name="PaletteBox" AutomationProperties.Name="Preset Accent Palette" Header="Preset Palette (14)" DisplayMemberPath="Name" Width="220" CornerRadius="{StaticResource OrionControlRadius}" SelectionChanged="OnPalettePresetChanged" />
+                        <TextBox Grid.Column="1" x:Name="CustomAccentBox" AutomationProperties.Name="Custom Accent Hex Color" Header="Custom Hex" PlaceholderText="#5B5FDE" Width="120" CornerRadius="{StaticResource OrionControlRadius}" />
+                        <Button Grid.Column="2" x:Uid="ApplyAccentBtn" AutomationProperties.Name="Apply Accent Color" Content="Apply Accent" CornerRadius="{StaticResource OrionControlRadius}" Padding="12,7" Click="OnApplyCustomAccentClicked" />
+                    </Grid>
+                    <TextBlock x:Name="PaletteStatusText" Text="" Style="{StaticResource OrionMonoMetaStyle}" TextWrapping="Wrap" />
                 </StackPanel>
             </Border>
 
@@ -167,6 +175,27 @@
                     <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                         <Button Content="Check for Store Update" Style="{ThemeResource AccentButtonStyle}" CornerRadius="8" Padding="14,7" Click="OnCheckStoreUpdateClicked" />
                         <TextBlock x:Name="SelfUpdateStatusText" Text="" Style="{StaticResource OrionMonoMetaStyle}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Monthly Wrapped & Full Local Backup -->
+            <Border x:Name="CardWrappedBackup" Tag="advanced wrapped stats backup export import" Style="{StaticResource OrionCardStyle}" Padding="20">
+                <StackPanel Spacing="12">
+                    <TextBlock x:Uid="WrappedTitle" Text="Monthly Wrapped (This PC Only)" Style="{StaticResource OrionSectionTitleStyle}" />
+                    <TextBlock x:Uid="WrappedSubtitle" Text="Local statistics from your completed installs and updates on this PC. No data ever leaves your machine." Foreground="{ThemeResource OrionTextSecondaryBrush}" TextWrapping="Wrap" />
+                    <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                        <TextBlock x:Name="WrappedSummaryText" Text="" Style="{StaticResource OrionMonoMetaStyle}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                        <Button x:Uid="ResetStatsBtn" Content="Reset statistics" CornerRadius="{StaticResource OrionControlRadius}" Padding="10,5" Click="OnResetWrappedClicked" />
+                    </StackPanel>
+                    <Border Height="1" Background="{ThemeResource OrionDividerBrush}" />
+                    <TextBlock x:Uid="BackupTitle" Text="Full Local Backup" FontSize="14" FontWeight="SemiBold" Foreground="{ThemeResource OrionTextPrimaryBrush}" />
+                    <TextBlock Text="Export or import settings, ignored updates, and Orbit sources as JSON (no secrets, no executable scripts)." Foreground="{ThemeResource OrionTextSecondaryBrush}" TextWrapping="Wrap" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button x:Uid="ExportBackupBtn" Content="Export Full Backup" CornerRadius="{StaticResource OrionControlRadius}" Padding="12,7" Click="OnExportFullBackupClicked" />
+                        <Button x:Uid="ImportBackupBtn" Content="Import Full Backup" CornerRadius="{StaticResource OrionControlRadius}" Padding="12,7" Click="OnImportFullBackupClicked" />
+                        <Button x:Name="UndoBackupBtn" Content="Undo Import" Visibility="Collapsed" CornerRadius="{StaticResource OrionControlRadius}" Padding="12,7" Click="OnUndoBackupClicked" />
+                        <TextBlock x:Name="BackupStatusText" Text="" Style="{StaticResource OrionMonoMetaStyle}" VerticalAlignment="Center" />
                     </StackPanel>
                 </StackPanel>
             </Border>

@@ -63,6 +63,8 @@ public sealed partial class MainWindow : Window
         appWindow.Title = "Orion Store";
         appWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Tall;
         var s = _userSettings.Current;
+        ViewModel.SelectedTheme = s.SelectedTheme;
+        ViewModel.TryApplyAccentHex(s.AccentHex);
         var displays = DisplayArea.FindAll();
         var monitorRects = new List<(int X, int Y, int Width, int Height)>();
         for (int i = 0; i < displays.Count; i++)

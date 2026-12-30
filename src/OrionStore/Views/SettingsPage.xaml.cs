@@ -13,6 +13,9 @@ public sealed partial class SettingsPage : Page
     private readonly ISelfUpdateService _selfUpdate;
     private readonly IDnsOverHttpsService _doh;
     private readonly UserSettingsService _userSettings;
+    private readonly IIgnoredUpdatesService _ignored;
+    private readonly IOrbitService _orbit;
+    private BackupUndoSnapshot? _lastBackupUndo;
 
     public SettingsPage()
     {
@@ -21,14 +24,128 @@ public sealed partial class SettingsPage : Page
         _selfUpdate = services.GetRequiredService<ISelfUpdateService>();
         _doh = services.GetRequiredService<IDnsOverHttpsService>();
         _userSettings = services.GetRequiredService<UserSettingsService>();
+        _ignored = services.GetRequiredService<IIgnoredUpdatesService>();
+        _orbit = services.GetRequiredService<IOrbitService>();
         InitializeComponent();
         SelfUpdateStatusText.Text = $"Current version: {_selfUpdate.CurrentStoreVersion}";
+        PaletteBox.ItemsSource = ThemePaletteService.BuiltInPalettes;
+        var savedIdx = Array.FindIndex(ThemePaletteService.BuiltInPalettes, p => p.Hex.Equals(_userSettings.Current.AccentHex, StringComparison.OrdinalIgnoreCase));
+        PaletteBox.SelectedIndex = savedIdx >= 0 ? savedIdx : 0;
+        CustomAccentBox.Text = _userSettings.Current.AccentHex;
+        RefreshWrappedUi();
+    }
+
+    private void RefreshWrappedUi()
+    {
+        var w = ViewModel.GetMonthlyWrappedSummary();
+        WrappedSummaryText.Text = $"Month {w.MonthKey}: {w.TotalInstalls} install(s), {w.TotalUpdates} update(s) · Top app: {w.TopAppName} · Top source: {w.TopSource}";
+    }
+
+    private void OnResetWrappedClicked(object sender, RoutedEventArgs e)
+    {
+        ViewModel.ResetWrappedStats();
+        RefreshWrappedUi();
+    }
+
+    private void OnPalettePresetChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (PaletteBox.SelectedItem is AccentPalette pal)
+        {
+            CustomAccentBox.Text = pal.Hex;
+            var (ok, err) = ViewModel.TryApplyAccentHex(pal.Hex);
+            if (ok)
+            {
+                var cur = _userSettings.Current;
+                cur.AccentHex = pal.Hex;
+                _userSettings.Save(cur);
+            }
+            PaletteStatusText.Text = ok ? $"✓ Selected: {pal.Name} ({pal.Hex})" : (err ?? string.Empty);
+        }
+    }
+
+    private void OnApplyCustomAccentClicked(object sender, RoutedEventArgs e)
+    {
+        var hex = CustomAccentBox.Text?.Trim() ?? string.Empty;
+        var (ok, err) = ViewModel.TryApplyAccentHex(hex);
+        if (ok)
+        {
+            var cur = _userSettings.Current;
+            cur.AccentHex = hex;
+            _userSettings.Save(cur);
+        }
+        PaletteStatusText.Text = ok ? $"✓ Selected: Custom ({hex})" : (err ?? "Invalid accent.");
+    }
+
+    private async void OnExportFullBackupClicked(object sender, RoutedEventArgs e)
+    {
+        var picker = new Windows.Storage.Pickers.FileSavePicker
+        {
+            SuggestedStartLocation = Windows.Storage.Pickers.PickerLocationId.DocumentsLibrary,
+            SuggestedFileName = "orion-full-backup"
+        };
+        picker.FileTypeChoices.Add("JSON", [".json"]);
+        WinRT.Interop.InitializeWithWindow.Initialize(picker, ((App)Application.Current).MainWindowHandle);
+        var file = await picker.PickSaveFileAsync();
+        if (file == null) return;
+        await Windows.Storage.FileIO.WriteTextAsync(file, LocalBackupService.ExportJson(_userSettings, _ignored, _orbit));
+        BackupStatusText.Text = $"Exported backup to {file.Name}.";
+    }
+
+    private async void OnImportFullBackupClicked(object sender, RoutedEventArgs e)
+    {
+        var picker = new Windows.Storage.Pickers.FileOpenPicker
+        {
+            SuggestedStartLocation = Windows.Storage.Pickers.PickerLocationId.DocumentsLibrary
+        };
+        picker.FileTypeFilter.Add(".json");
+        WinRT.Interop.InitializeWithWindow.Initialize(picker, ((App)Application.Current).MainWindowHandle);
+        var file = await picker.PickSingleFileAsync();
+        if (file == null) return;
+        var json = await Windows.Storage.FileIO.ReadTextAsync(file);
+        var (valid, preview, _) = LocalBackupService.PreviewBackup(json);
+        if (!valid)
+        {
+            BackupStatusText.Text = preview;
+            return;
+        }
+
+        var dlg = new ContentDialog
+        {
+            Title = "Import Backup?",
+            Content = $"{preview}\n\nBackground updates remain disabled until you turn them on. Proceed?",
+            PrimaryButtonText = "Import",
+            CloseButtonText = "Cancel",
+            DefaultButton = ContentDialogButton.Close,
+            XamlRoot = this.XamlRoot
+        };
+        if (await dlg.ShowAsync() != ContentDialogResult.Primary) return;
+
+        var (ok, summary, undo) = LocalBackupService.ImportJson(json, _userSettings, _ignored, _orbit);
+        if (ok && undo != null)
+        {
+            _lastBackupUndo = undo;
+            UndoBackupBtn.Visibility = Visibility.Visible;
+        }
+        ViewModel.RefreshIgnoredUpdatesList();
+        ViewModel.RefreshOrbitSourcesList();
+        BackupStatusText.Text = summary;
+    }
+
+    private void OnUndoBackupClicked(object sender, RoutedEventArgs e)
+    {
+        if (_lastBackupUndo == null) return;
+        LocalBackupService.UndoImport(_lastBackupUndo, _userSettings, _ignored, _orbit);
+        _lastBackupUndo = null;
+        UndoBackupBtn.Visibility = Visibility.Collapsed;
+        ViewModel.RefreshIgnoredUpdatesList();
+        ViewModel.RefreshOrbitSourcesList();
+        BackupStatusText.Text = "Restored previous state before import.";
     }
 
     private void OnSettingsSearchChanged(object sender, TextChangedEventArgs e)
     {
         var q = SettingsSearchBox.Text?.Trim() ?? string.Empty;
-        foreach (var card in new[] { CardAppearance, CardDownloads, CardUpdates, CardSecurity, CardAccounts, CardAdvanced, CardAbout })
+        foreach (var card in new[] { CardAppearance, CardDownloads, CardUpdates, CardSecurity, CardAccounts, CardAdvanced, CardWrappedBackup, CardAbout })
         {
             var tags = card.Tag as string ?? string.Empty;
             card.Visibility = string.IsNullOrEmpty(q) || tags.Contains(q, StringComparison.OrdinalIgnoreCase)
