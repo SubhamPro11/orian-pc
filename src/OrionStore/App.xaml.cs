@@ -14,6 +14,8 @@ public partial class App : Application
 
     public App()
     {
+        PerfDiagnostics.Initialize();
+        using var perfScope = PerfDiagnostics.Scope("App.ctor");
         InitializeComponent();
         Services = ConfigureServices();
         UnhandledException += (_, e) =>

@@ -69,8 +69,8 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     public ObservableCollection<DownloadItem> DownloadQueue => _downloadService.Queue;
-    public ObservableCollection<InstalledAppInfo> InstalledApps { get; } = [];
-    public ObservableCollection<UpdateItem> AvailableUpdates { get; } = [];
+    public BatchObservableCollection<InstalledAppInfo> InstalledApps { get; } = [];
+    public BatchObservableCollection<UpdateItem> AvailableUpdates { get; } = [];
     public ObservableCollection<IgnoredUpdateEntry> IgnoredUpdates { get; } = [];
     public ObservableCollection<OrbitSource> OrbitSources { get; } = [];
 
@@ -236,8 +236,8 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] private AppItem? _selectedApp;
     [ObservableProperty] private StoreConfig? _config;
 
-    public ObservableCollection<AppItem> AllApps { get; } = [];
-    public ObservableCollection<AppItem> FilteredApps { get; } = [];
+    public BatchObservableCollection<AppItem> AllApps { get; } = [];
+    public BatchObservableCollection<AppItem> FilteredApps { get; } = [];
     public ObservableCollection<AppItem> RecentlyUpdatedApps { get; } = [];
     public ObservableCollection<AppItem> MostStarredApps { get; } = [];
     public ObservableCollection<AppItem> HiddenGemsApps { get; } = [];
@@ -337,12 +337,11 @@ public sealed partial class MainViewModel : ObservableObject
             if (cached != null && cached.Apps.Count > 0)
             {
                 ApplyCatalogResult(cached);
+                // Defer remote refresh and installed-app/WinGet scanning until after first frame paints
+                await Task.Delay(350);
             }
 
-            // 2. Scan installed apps in background so slow WinGet COM calls never block catalog startup
-            _ = RefreshInstalledAndUpdatesAsync();
-
-            // 3. Refresh from remote mirrors
+            // 2. Refresh from remote mirrors (offloaded parsing inside CatalogService)
             var result = await _catalogService.LoadCatalogAsync();
             if (result.Apps.Count > 0)
             {
@@ -355,15 +354,16 @@ public sealed partial class MainViewModel : ObservableObject
                 CatalogSource = result.SourceName;
             }
 
+            // 3. Scan installed apps & updates once in background
             _ = RefreshInstalledAndUpdatesAsync();
 
-            var vtKey = _credentialService.GetVirusTotalApiKey();
+            var (vtKey, token) = await Task.Run(() =>
+                (_credentialService.GetVirusTotalApiKey(), _credentialService.GetGitHubToken()));
             if (!string.IsNullOrWhiteSpace(vtKey))
             {
                 VirusTotalKeyInput = "•••••••• (saved in Credential Manager)";
             }
 
-            var token = _credentialService.GetGitHubToken();
             if (!string.IsNullOrWhiteSpace(token))
             {
                 GitHubTokenInput = "•••••••• (saved in Credential Manager)";
@@ -393,6 +393,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     private void ApplyCatalogResult(CatalogLoadResult result)
     {
+        using var perfScope = PerfDiagnostics.Scope("ApplyCatalogResult");
         Config = result.Config;
         IsOffline = result.IsFromCache;
         IsMaintenanceMode = result.Config?.MaintenanceMode ?? false;
@@ -401,7 +402,7 @@ public sealed partial class MainViewModel : ObservableObject
         _hiddenCatalogIds = new HashSet<string>(result.HiddenIds, StringComparer.OrdinalIgnoreCase);
         ErrorMessage = null;
 
-        AllApps.Clear();
+        AllApps.ReplaceAll(result.Apps);
         Categories.Clear();
         Categories.Add("All");
         Licenses.Clear();
@@ -411,7 +412,6 @@ public sealed partial class MainViewModel : ObservableObject
 
         foreach (var app in result.Apps)
         {
-            AllApps.Add(app);
             if (!string.IsNullOrWhiteSpace(app.Category) && catSet.Add(app.Category))
             {
                 Categories.Add(app.Category);
@@ -424,6 +424,7 @@ public sealed partial class MainViewModel : ObservableObject
 
         PopulateDiscoverCollections();
         ApplyBrowseFilters();
+        PerfDiagnostics.MarkFirstCatalogContent(AllApps.Count);
     }
 
     public async Task<ReleaseFetchResult> LoadAppReleasesAsync(AppItem app, CancellationToken ct = default)
@@ -482,11 +483,67 @@ public sealed partial class MainViewModel : ObservableObject
     partial void OnSelectedStreamFilterChanged(string value) => ApplyBrowseFilters();
     partial void OnSelectedSortChanged(string value) => ApplyBrowseFilters();
 
+    private CancellationTokenSource? _searchDebounceCts;
+    private CancellationTokenSource? _filterRunCts;
+
     partial void OnSearchQueryChanged(string value)
     {
-        ApplyBrowseFilters();
+        _ = ApplyBrowseFiltersDebouncedAsync();
         _ = SearchWinGetDebouncedAsync(value);
         _ = EnsureSearchIndexLoadedAsync();
+    }
+
+    private async Task ApplyBrowseFiltersDebouncedAsync()
+    {
+        _searchDebounceCts?.Cancel();
+        _searchDebounceCts?.Dispose();
+        var cts = new CancellationTokenSource();
+        _searchDebounceCts = cts;
+        try
+        {
+            await Task.Delay(120, cts.Token);
+            await ApplyBrowseFiltersAsync(cts.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            // Superseded by newer keystroke
+        }
+    }
+
+    public async Task ApplyBrowseFiltersAsync(CancellationToken ct = default)
+    {
+        _filterRunCts?.Cancel();
+        _filterRunCts?.Dispose();
+        var runCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        _filterRunCts = runCts;
+
+        var snapshot = AllApps.ToList();
+        var wg = _wingetSearchCache.ToList();
+        var q = SearchQuery;
+        var platform = SelectedPlatform;
+        var cat = SelectedCategory;
+        var src = SelectedSourceFilter;
+        var lic = SelectedLicenseFilter;
+        var stream = SelectedStreamFilter;
+        var sort = SelectedSort;
+
+        List<AppItem> filtered;
+        try
+        {
+            filtered = await Task.Run(() =>
+                BrowseFilterService.FilterAndSort(snapshot, wg, q, platform, cat, src, lic, stream, sort, 120),
+                runCts.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+
+        if (runCts.IsCancellationRequested) return;
+        using var perfScope = PerfDiagnostics.Scope("ApplyBrowseFilters", alwaysLog: true);
+        FilteredApps.ReplaceAll(filtered);
+        OnPropertyChanged(nameof(ShowSnapshotPlatformNotice));
+        OnPropertyChanged(nameof(HasNoResults));
     }
 
     private HashSet<string> _hiddenCatalogIds = new(StringComparer.OrdinalIgnoreCase);
@@ -547,59 +604,19 @@ public sealed partial class MainViewModel : ObservableObject
 
     public void ApplyBrowseFilters()
     {
-        FilteredApps.Clear();
-        IEnumerable<AppItem> query = _wingetSearchCache.Count > 0 && !string.IsNullOrWhiteSpace(SearchQuery)
-            ? WinGetHelpers.MergeCatalogAndWinGet(AllApps, _wingetSearchCache)
-            : AllApps;
-
-        if (!string.IsNullOrWhiteSpace(SearchQuery))
-        {
-            var q = SearchQuery.Trim();
-            query = query.Where(a =>
-                a.Name.Contains(q, StringComparison.OrdinalIgnoreCase) ||
-                a.Author.Contains(q, StringComparison.OrdinalIgnoreCase) ||
-                a.Description.Contains(q, StringComparison.OrdinalIgnoreCase) ||
-                a.Id.Contains(q, StringComparison.OrdinalIgnoreCase));
-        }
-        else
-        {
-            query = query.Where(a => a.Platform == SelectedPlatform);
-        }
-
-        if (!string.IsNullOrWhiteSpace(SelectedCategory) && SelectedCategory != "All")
-        {
-            query = query.Where(a => a.Category.Equals(SelectedCategory, StringComparison.OrdinalIgnoreCase));
-        }
-
-        if (!string.IsNullOrWhiteSpace(SelectedSourceFilter) && SelectedSourceFilter != "All")
-        {
-            query = query.Where(a => a.SourceProvider.ToString().Equals(SelectedSourceFilter, StringComparison.OrdinalIgnoreCase));
-        }
-
-        if (!string.IsNullOrWhiteSpace(SelectedLicenseFilter) && SelectedLicenseFilter != "All")
-        {
-            query = query.Where(a => a.License.Equals(SelectedLicenseFilter, StringComparison.OrdinalIgnoreCase));
-        }
-
-        if (!string.IsNullOrWhiteSpace(SelectedStreamFilter) && SelectedStreamFilter != "All")
-        {
-            query = query.Where(a =>
-                (a.AvailableVersions.Count > 0 && a.AvailableVersions.Any(v => v.Stream.ToString().Equals(SelectedStreamFilter, StringComparison.OrdinalIgnoreCase))) ||
-                VersionService.DetectStream(a.DownloadUrl, a.Version, false).ToString().Equals(SelectedStreamFilter, StringComparison.OrdinalIgnoreCase));
-        }
-
-        query = SelectedSort switch
-        {
-            "Name (A–Z)" => query.OrderBy(a => a.Name, StringComparer.OrdinalIgnoreCase),
-            "Name (Z–A)" => query.OrderByDescending(a => a.Name, StringComparer.OrdinalIgnoreCase),
-            "Source" => query.OrderBy(a => a.SourceProvider.ToString(), StringComparer.OrdinalIgnoreCase).ThenBy(a => a.Name, StringComparer.OrdinalIgnoreCase),
-            _ => query
-        };
-
-        foreach (var item in query.Take(120))
-        {
-            FilteredApps.Add(item);
-        }
+        using var perfScope = PerfDiagnostics.Scope("ApplyBrowseFilters", alwaysLog: true);
+        var filtered = BrowseFilterService.FilterAndSort(
+            AllApps,
+            _wingetSearchCache,
+            SearchQuery,
+            SelectedPlatform,
+            SelectedCategory,
+            SelectedSourceFilter,
+            SelectedLicenseFilter,
+            SelectedStreamFilter,
+            SelectedSort,
+            120);
+        FilteredApps.ReplaceAll(filtered);
 
         OnPropertyChanged(nameof(ShowSnapshotPlatformNotice));
         OnPropertyChanged(nameof(HasNoResults));
@@ -680,17 +697,19 @@ public sealed partial class MainViewModel : ObservableObject
 
         try
         {
+            var catalogSnapshot = AllApps.ToList();
             var installed = await _installedAppsService.GetInstalledAppsAsync();
 
             // Resolve real release versions for installed catalog apps still marked "Latest"
-            var matched = _installedAppsService.FindCatalogMatches(AllApps, installed)
-                .Select(m => m.CatalogApp)
-                .Distinct()
-                .Where(a => (string.IsNullOrWhiteSpace(a.LatestVersion) ||
-                             a.LatestVersion.Equals("Latest", StringComparison.OrdinalIgnoreCase)) &&
-                            a.SourceProvider is SourceProvider.GitHub or SourceProvider.GitLab or SourceProvider.Codeberg)
-                .Take(25)
-                .ToList();
+            var matched = await Task.Run(() =>
+                _installedAppsService.FindCatalogMatches(catalogSnapshot, installed)
+                    .Select(m => m.CatalogApp)
+                    .Distinct()
+                    .Where(a => (string.IsNullOrWhiteSpace(a.LatestVersion) ||
+                                 a.LatestVersion.Equals("Latest", StringComparison.OrdinalIgnoreCase)) &&
+                                a.SourceProvider is SourceProvider.GitHub or SourceProvider.GitLab or SourceProvider.Codeberg)
+                    .Take(25)
+                    .ToList());
 
             if (matched.Count > 0)
             {
@@ -727,7 +746,7 @@ public sealed partial class MainViewModel : ObservableObject
                 await Task.WhenAll(tasks);
             }
 
-            var updates = _installedAppsService.FindAvailableUpdates(AllApps, installed);
+            var updates = await Task.Run(() => _installedAppsService.FindAvailableUpdates(catalogSnapshot, installed));
 
             if (_winGetService != null)
             {
@@ -830,15 +849,12 @@ public sealed partial class MainViewModel : ObservableObject
                 RefreshOrbitSourcesList();
             }
 
-            InstalledApps.Clear();
-            foreach (var i in installed.OrderBy(a => a.DisplayName, StringComparer.OrdinalIgnoreCase))
-                InstalledApps.Add(i);
+            InstalledApps.ReplaceAll(installed.OrderBy(a => a.DisplayName, StringComparer.OrdinalIgnoreCase));
 
-            AvailableUpdates.Clear();
             var filteredUpdates = _ignoredUpdates != null
                 ? _ignoredUpdates.FilterUpdates(updates)
                 : updates;
-            foreach (var u in filteredUpdates) AvailableUpdates.Add(u);
+            AvailableUpdates.ReplaceAll(filteredUpdates);
             TopUpdatePreview.Clear();
             foreach (var u in filteredUpdates.Take(3)) TopUpdatePreview.Add(u);
             UpdatesCount = AvailableUpdates.Count;

@@ -112,8 +112,7 @@ public sealed partial class AppIconControl : UserControl
 
             var bmp = new BitmapImage
             {
-                DecodePixelWidth = Math.Max(32, (int)(IconSize * 2)),
-                CreateOptions = BitmapCreateOptions.IgnoreImageCache
+                DecodePixelWidth = Math.Max(32, (int)(IconSize * 2))
             };
             bmp.UriSource = new Uri(localPath);
             IconImage.Source = bmp;

@@ -27,10 +27,12 @@ public sealed partial class MainWindow : Window
 
     public MainWindow()
     {
+        using var perfScope = PerfDiagnostics.Scope("MainWindow.ctor");
         var services = ((App)Application.Current).Services;
         ViewModel = services.GetRequiredService<MainViewModel>();
         _userSettings = services.GetRequiredService<UserSettingsService>();
         InitializeComponent();
+        PerfDiagnostics.AttachUI(DispatcherQueue);
 
         ConfigureWindow();
 
@@ -86,6 +88,7 @@ public sealed partial class MainWindow : Window
 
         Closed += (_, _) =>
         {
+            PerfDiagnostics.Shutdown();
             var cur = _userSettings.Current;
             if (appWindow.Presenter is OverlappedPresenter p && p.State == OverlappedPresenterState.Maximized)
             {
@@ -202,6 +205,7 @@ public sealed partial class MainWindow : Window
 
     private void OpenCommandPalette()
     {
+        using var _ = PerfDiagnostics.Scope("OpenCommandPalette", alwaysLog: true);
         _prePaletteFocus = RootGrid.XamlRoot != null ? FocusManager.GetFocusedElement(RootGrid.XamlRoot) : null;
         PaletteInputBox.Text = string.Empty;
         FilterCommandPalette(string.Empty);
@@ -222,6 +226,7 @@ public sealed partial class MainWindow : Window
 
     private void FilterCommandPalette(string query)
     {
+        using var _ = PerfDiagnostics.Scope("FilterCommandPalette", alwaysLog: true);
         var results = CommandPaletteService.FilterAndRank(query, ViewModel.AllApps);
         PaletteResultsList.ItemsSource = results;
         PaletteLiveStatus.Text = $"{results.Count} command or app result(s)";
@@ -309,9 +314,15 @@ public sealed partial class MainWindow : Window
     private void OnPaletteBackdropPressed(object sender, PointerRoutedEventArgs e) => CloseCommandPalette();
     private void OnPaletteCardPressed(object sender, PointerRoutedEventArgs e) => e.Handled = true;
 
-    private void OnSearchTextChanged(AutoSuggestBox sender, AutoSuggestBoxTextChangedEventArgs args)
+    private CancellationTokenSource? _titleSearchCts;
+
+    private async void OnSearchTextChanged(AutoSuggestBox sender, AutoSuggestBoxTextChangedEventArgs args)
     {
         if (args.Reason != AutoSuggestionBoxTextChangeReason.UserInput) return;
+
+        _titleSearchCts?.Cancel();
+        _titleSearchCts?.Dispose();
+        _titleSearchCts = null;
 
         var query = sender.Text?.Trim() ?? string.Empty;
         if (string.IsNullOrEmpty(query))
@@ -320,15 +331,32 @@ public sealed partial class MainWindow : Window
             return;
         }
 
-        var matches = ViewModel.AllApps
-            .Where(a => !a.Hidden &&
-                        (a.Name.Contains(query, StringComparison.OrdinalIgnoreCase) ||
-                         a.Author.Contains(query, StringComparison.OrdinalIgnoreCase)))
-            .Take(8)
-            .Select(a => $"{a.Name} — {a.Author}")
-            .ToList();
+        var cts = new CancellationTokenSource();
+        _titleSearchCts = cts;
+        try
+        {
+            await Task.Delay(120, cts.Token);
+            var snapshot = ViewModel.AllApps.ToList();
+            var matches = await Task.Run(() =>
+                snapshot
+                    .Where(a => !a.Hidden &&
+                                (a.Name.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                                 a.Author.Contains(query, StringComparison.OrdinalIgnoreCase)))
+                    .Take(8)
+                    .Select(a => $"{a.Name} — {a.Author}")
+                    .ToList(),
+                cts.Token);
 
-        sender.ItemsSource = matches;
+            if (!cts.IsCancellationRequested)
+            {
+                using var _ = PerfDiagnostics.Scope("TitleBarSearchTextChanged", alwaysLog: true);
+                sender.ItemsSource = matches;
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Superseded by newer keystroke
+        }
     }
 
     private void OnSearchSuggestionChosen(AutoSuggestBox sender, AutoSuggestBoxSuggestionChosenEventArgs args)
@@ -483,6 +511,8 @@ public sealed partial class MainWindow : Window
 
         if (ContentFrame.CurrentSourcePageType != pageType || parameter != null)
         {
+            PerfDiagnostics.BeginNavigation(tag);
+            using var _ = PerfDiagnostics.Scope($"Navigate:{tag}");
             NavigationTransitionInfo transition = _uiSettings.AnimationsEnabled
                 ? new EntranceNavigationTransitionInfo()
                 : new SuppressNavigationTransitionInfo();

@@ -22,6 +22,7 @@ public interface IIconService
 public sealed class IconService : IIconService
 {
     public const long MaxIconBytes = 1024 * 1024; // 1 MB
+    public const int MaxMemoryCacheEntries = 512;
 
     private static readonly string[] ImageExtensions = [".png", ".jpg", ".webp", ".ico", ".gif", ".bmp"];
 
@@ -30,6 +31,7 @@ public sealed class IconService : IIconService
     private readonly string _cacheDir;
     private readonly SemaphoreSlim _gate = new(6, 6);
     private readonly ConcurrentDictionary<string, Task<string?>> _inflight = new(StringComparer.OrdinalIgnoreCase);
+    private readonly ConcurrentDictionary<string, string?> _memoryPathCache = new(StringComparer.OrdinalIgnoreCase);
 
     public IconService(HttpClient http, ILogService? log = null, string? cacheDir = null)
     {
@@ -47,12 +49,31 @@ public sealed class IconService : IIconService
         if (string.IsNullOrWhiteSpace(request.CacheKey))
             return Task.FromResult<string?>(null);
 
+        if (_memoryPathCache.TryGetValue(request.CacheKey, out var memPath))
+        {
+            if (memPath == null || File.Exists(memPath))
+                return Task.FromResult(memPath);
+            _memoryPathCache.TryRemove(request.CacheKey, out _);
+        }
+
         var cached = FindCachedFile(request.CacheKey);
         if (cached != null)
+        {
+            CacheInMemory(request.CacheKey, cached);
             return Task.FromResult<string?>(cached);
+        }
 
         var task = _inflight.GetOrAdd(request.CacheKey, _ => ResolveInternalAsync(request, ct));
         return task;
+    }
+
+    private void CacheInMemory(string key, string? path)
+    {
+        if (_memoryPathCache.Count >= MaxMemoryCacheEntries)
+        {
+            _memoryPathCache.Clear();
+        }
+        _memoryPathCache[key] = path;
     }
 
     private async Task<string?> ResolveInternalAsync(IconRequest request, CancellationToken ct)
@@ -68,33 +89,34 @@ public sealed class IconService : IIconService
                 // 1. Catalog icon URL
                 if (IsValidHttpUrl(request.CatalogIconUrl))
                 {
-                    var path = await TryDownloadAndCacheAsync(request.CacheKey, request.CatalogIconUrl!, ct);
-                    if (path != null) return path;
+                    var path = await TryDownloadAndCacheAsync(request.CacheKey, request.CatalogIconUrl!, ct).ConfigureAwait(false);
+                    if (path != null) { CacheInMemory(request.CacheKey, path); return path; }
                 }
 
                 // 2. WinGet manifest icon URL
                 if (IsValidHttpUrl(request.WinGetIconUrl))
                 {
-                    var path = await TryDownloadAndCacheAsync(request.CacheKey, request.WinGetIconUrl!, ct);
-                    if (path != null) return path;
+                    var path = await TryDownloadAndCacheAsync(request.CacheKey, request.WinGetIconUrl!, ct).ConfigureAwait(false);
+                    if (path != null) { CacheInMemory(request.CacheKey, path); return path; }
                 }
 
                 // 3. Icon from installed EXE / DisplayIcon
                 if (!string.IsNullOrWhiteSpace(request.ExecutablePath) && File.Exists(request.ExecutablePath))
                 {
-                    var path = await TryExtractLocalIconAsync(request.CacheKey, request.ExecutablePath, ct);
-                    if (path != null) return path;
+                    var path = await TryExtractLocalIconAsync(request.CacheKey, request.ExecutablePath, ct).ConfigureAwait(false);
+                    if (path != null) { CacheInMemory(request.CacheKey, path); return path; }
                 }
 
                 // 4. Publisher's GitHub avatar
                 if (!string.IsNullOrWhiteSpace(request.GitHubOwner))
                 {
                     var avatarUrl = $"https://github.com/{Uri.EscapeDataString(request.GitHubOwner.Trim())}.png?size=128";
-                    var path = await TryDownloadAndCacheAsync(request.CacheKey, avatarUrl, ct);
-                    if (path != null) return path;
+                    var path = await TryDownloadAndCacheAsync(request.CacheKey, avatarUrl, ct).ConfigureAwait(false);
+                    if (path != null) { CacheInMemory(request.CacheKey, path); return path; }
                 }
 
                 // 5. Fallback to plain monogram (handled by UI)
+                CacheInMemory(request.CacheKey, null);
                 return null;
             }
             finally

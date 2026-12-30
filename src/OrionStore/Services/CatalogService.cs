@@ -77,53 +77,56 @@ public sealed class CatalogService : ICatalogService
     private string SearchIndexSigPath => Path.Combine(_cacheDir, "search_index.sig.json");
     private string SearchIndexCheckedPath => Path.Combine(_cacheDir, "search_index_checked.txt");
 
-    public async Task<CatalogLoadResult?> LoadCachedCatalogAsync(CancellationToken ct = default)
+    public Task<CatalogLoadResult?> LoadCachedCatalogAsync(CancellationToken ct = default)
     {
-        CatalogLoadResult? diskResult = null;
-        DateTimeOffset? diskTimeUtc = null;
-
-        try
+        return Task.Run(async () =>
         {
-            if (File.Exists(AppsCachePath))
+            CatalogLoadResult? diskResult = null;
+            DateTimeOffset? diskTimeUtc = null;
+
+            try
             {
-                var appsJson = await File.ReadAllTextAsync(AppsCachePath, ct);
-                var configJson = File.Exists(ConfigCachePath)
-                    ? await File.ReadAllTextAsync(ConfigCachePath, ct)
-                    : string.Empty;
-
-                var apps = CatalogParser.ParseApps(appsJson);
-                if (apps.Count > 0)
+                if (File.Exists(AppsCachePath))
                 {
-                    var config = CatalogParser.ParseConfig(configJson);
-                    var (mergedApps, mergedConfig, hiddenIds) = ApplyCachedAdminOverlay(apps, config);
-                    diskTimeUtc = File.GetLastWriteTimeUtc(AppsCachePath);
+                    var appsJson = await File.ReadAllTextAsync(AppsCachePath, ct).ConfigureAwait(false);
+                    var configJson = File.Exists(ConfigCachePath)
+                        ? await File.ReadAllTextAsync(ConfigCachePath, ct).ConfigureAwait(false)
+                        : string.Empty;
 
-                    diskResult = new CatalogLoadResult
+                    var apps = CatalogParser.ParseApps(appsJson);
+                    if (apps.Count > 0)
                     {
-                        Apps = mergedApps,
-                        Config = mergedConfig,
-                        HiddenIds = hiddenIds,
-                        IsFromCache = true,
-                        SourceName = "Offline Cache",
-                        UpdatedAtUtc = diskTimeUtc
-                    };
+                        var config = CatalogParser.ParseConfig(configJson);
+                        var (mergedApps, mergedConfig, hiddenIds) = ApplyCachedAdminOverlay(apps, config);
+                        diskTimeUtc = File.GetLastWriteTimeUtc(AppsCachePath);
+
+                        diskResult = new CatalogLoadResult
+                        {
+                            Apps = mergedApps,
+                            Config = mergedConfig,
+                            HiddenIds = hiddenIds,
+                            IsFromCache = true,
+                            SourceName = "Offline Cache",
+                            UpdatedAtUtc = diskTimeUtc
+                        };
+                    }
                 }
             }
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            _log?.LogError("Failed to read cached catalog", ex);
-        }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _log?.LogError("Failed to read cached catalog", ex);
+            }
 
-        // A newer disk cache always wins over the embedded snapshot.
-        var snapshotTimeUtc = GetEmbeddedSnapshotBuiltAtUtc();
-        if (diskResult != null && (snapshotTimeUtc == null || diskTimeUtc >= snapshotTimeUtc))
-        {
-            return diskResult;
-        }
+            // A newer disk cache always wins over the embedded snapshot.
+            var snapshotTimeUtc = GetEmbeddedSnapshotBuiltAtUtc();
+            if (diskResult != null && (snapshotTimeUtc == null || diskTimeUtc >= snapshotTimeUtc))
+            {
+                return diskResult;
+            }
 
-        var snapshotResult = await LoadEmbeddedSnapshotAsync(ct);
-        return snapshotResult ?? diskResult;
+            var snapshotResult = await LoadEmbeddedSnapshotAsync(ct).ConfigureAwait(false);
+            return snapshotResult ?? diskResult;
+        }, ct);
     }
 
     private DateTimeOffset? GetEmbeddedSnapshotBuiltAtUtc()

@@ -55,6 +55,12 @@ All items below are marked `NOT VERIFIED` until executed manually on a clean Win
 5. **High contrast:** Enable Windows High Contrast (Aquatic/Desert/Dusk) -> Verify QR placeholder, InfoBars, borders, and text remain legible without hard-coded colors. (`NOT VERIFIED`)
 6. **Published `resources.pri` & `x:Uid`:** Install via `.exe` setup and `.msi` (or extract portable `.zip`), verify `resources.pri` and `Assets\THIRD_PARTY_LICENSES.md` exist in the install folder, and launch from the install folder (not Visual Studio) to verify `x:Uid` titles and **View Third-Party Licenses** load properly. (`NOT VERIFIED`)
 
+## Performance Checklist (Release, Cached Catalog)
+1. **Diagnostics flag:** Launch `OrionStore.exe --perf` (or set `ORION_PERF=1`), verify `%LocalAppData%\OrionStore\Logs\perf_*.log` records `FIRST_VISIBLE_FRAME < 1500 ms` with no personal data, and verify normal launches without `--perf` create no `perf_*.log`.
+2. **Page navigation:** Switch between **Discover**, **Browse**, **Updates**, **Installed**, **Downloads**, and **Settings** -> verify each `NAV_RENDERED` completes in `< 150 ms` without multi-second UI stalls.
+3. **Scrolling & search:** Scroll **Browse** with the full catalog (Grid and List views) -> verify smooth 60 fps scrolling with no hitching; type rapidly in the title-bar search box and `Ctrl+K` palette -> verify responsive typing (`< 100 ms`).
+4. **Idle & memory:** Leave the app idle for 60 s and after 10 minutes of use -> verify idle CPU stays near `0%` and Working Set stays `< 300 MB`. (`10-min sustained memory: NOT VERIFIED`)
+
 ---
 
 ## QA Results (Fill In After Real-Hardware Testing)

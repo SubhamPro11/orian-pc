@@ -26,58 +26,62 @@ public sealed class InstalledAppsService : IInstalledAppsService
             "installed_portable.json");
     }
 
-    public async Task<List<InstalledAppInfo>> GetInstalledAppsAsync(CancellationToken ct = default)
+    public Task<List<InstalledAppInfo>> GetInstalledAppsAsync(CancellationToken ct = default)
     {
-        var apps = new List<InstalledAppInfo>();
-
-        // 1. Portable apps tracked by OrionStore
-        if (File.Exists(_portableDbPath))
+        return Task.Run(() =>
         {
+            ct.ThrowIfCancellationRequested();
+            var apps = new List<InstalledAppInfo>();
+
+            // 1. Portable apps tracked by OrionStore
+            if (File.Exists(_portableDbPath))
+            {
+                try
+                {
+                    var json = File.ReadAllText(_portableDbPath);
+                    var portable = JsonSerializer.Deserialize<List<InstalledAppInfo>>(json);
+                    if (portable != null) apps.AddRange(portable);
+                }
+                catch
+                {
+                    // Ignore corrupt portable DB
+                }
+            }
+
+            // 2. Windows Registry (HKLM, HKLM WOW6432Node, HKCU)
+            ReadRegistryUninstallKeys(Registry.LocalMachine, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall", "Registry (HKLM)", apps);
+            ReadRegistryUninstallKeys(Registry.LocalMachine, @"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall", "Registry (WOW64)", apps);
+            ReadRegistryUninstallKeys(Registry.CurrentUser, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall", "Registry (HKCU)", apps);
+
+            // 3. WinRT / MSIX packages
             try
             {
-                var json = await File.ReadAllTextAsync(_portableDbPath, ct);
-                var portable = JsonSerializer.Deserialize<List<InstalledAppInfo>>(json);
-                if (portable != null) apps.AddRange(portable);
+                var pm = new PackageManager();
+                foreach (var pkg in pm.FindPackagesForUser(string.Empty))
+                {
+                    if (pkg.IsFramework || string.IsNullOrWhiteSpace(pkg.DisplayName)) continue;
+                    var v = pkg.Id.Version;
+                    apps.Add(new InstalledAppInfo
+                    {
+                        Id = pkg.Id.Name,
+                        DisplayName = pkg.DisplayName,
+                        DisplayVersion = $"{v.Major}.{v.Minor}.{v.Build}",
+                        Source = "MSIX",
+                        PackageFullName = pkg.Id.FullName
+                    });
+                }
             }
             catch
             {
-                // Ignore corrupt portable DB
+                // PackageManager may be unavailable in restricted test environments
             }
-        }
 
-        // 2. Windows Registry (HKLM, HKLM WOW6432Node, HKCU)
-        ReadRegistryUninstallKeys(Registry.LocalMachine, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall", "Registry (HKLM)", apps);
-        ReadRegistryUninstallKeys(Registry.LocalMachine, @"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall", "Registry (WOW64)", apps);
-        ReadRegistryUninstallKeys(Registry.CurrentUser, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall", "Registry (HKCU)", apps);
-
-        // 3. WinRT / MSIX packages
-        try
-        {
-            var pm = new PackageManager();
-            foreach (var pkg in pm.FindPackagesForUser(string.Empty))
-            {
-                if (pkg.IsFramework || string.IsNullOrWhiteSpace(pkg.DisplayName)) continue;
-                var v = pkg.Id.Version;
-                apps.Add(new InstalledAppInfo
-                {
-                    Id = pkg.Id.Name,
-                    DisplayName = pkg.DisplayName,
-                    DisplayVersion = $"{v.Major}.{v.Minor}.{v.Build}",
-                    Source = "MSIX",
-                    PackageFullName = pkg.Id.FullName
-                });
-            }
-        }
-        catch
-        {
-            // PackageManager may be unavailable in restricted test environments
-        }
-
-        return apps
-            .GroupBy(a => a.DisplayName, StringComparer.OrdinalIgnoreCase)
-            .Select(g => g.First())
-            .OrderBy(a => a.DisplayName, StringComparer.OrdinalIgnoreCase)
-            .ToList();
+            return apps
+                .GroupBy(a => a.DisplayName, StringComparer.OrdinalIgnoreCase)
+                .Select(g => g.First())
+                .OrderBy(a => a.DisplayName, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+        }, ct);
     }
 
     public List<(AppItem CatalogApp, InstalledAppInfo InstalledApp)> FindCatalogMatches(

@@ -49,62 +49,60 @@
             </StackPanel>
         </Border>
 
-        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
-            <ListView ItemsSource="{x:Bind ViewModel.OrbitSources, Mode=OneWay}" SelectionMode="None">
-                <ListView.ItemTemplate>
-                    <DataTemplate x:DataType="models:OrbitSource">
-                        <Border Style="{StaticResource OrionCardStyle}" Margin="0,0,0,10" Padding="16">
-                            <StackPanel Spacing="10">
-                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                                    <StackPanel Spacing="2">
-                                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                                            <TextBlock Text="{x:Bind Name}" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource OrionTextPrimaryBrush}" />
-                                            <Border Style="{StaticResource OrionTagStyle}">
-                                                <TextBlock Text="Orbit" Style="{StaticResource OrionMonoMetaStyle}" FontSize="10" />
-                                            </Border>
-                                            <Border Style="{StaticResource OrionTagStyle}">
-                                                <TextBlock Text="{x:Bind ProviderLabel}" Style="{StaticResource OrionMonoMetaStyle}" FontSize="10" />
-                                            </Border>
-                                        </StackPanel>
-                                        <TextBlock Text="{x:Bind NormalizedUrl}" Style="{StaticResource OrionMonoMetaStyle}" />
+        <ListView Grid.Row="2" ItemsSource="{x:Bind ViewModel.OrbitSources, Mode=OneWay}" SelectionMode="None">
+            <ListView.ItemTemplate>
+                <DataTemplate x:DataType="models:OrbitSource">
+                    <Border Style="{StaticResource OrionCardStyle}" Margin="0,0,0,10" Padding="16">
+                        <StackPanel Spacing="10">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                <StackPanel Spacing="2">
+                                    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                        <TextBlock Text="{x:Bind Name}" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource OrionTextPrimaryBrush}" />
+                                        <Border Style="{StaticResource OrionTagStyle}">
+                                            <TextBlock Text="Orbit" Style="{StaticResource OrionMonoMetaStyle}" FontSize="10" />
+                                        </Border>
+                                        <Border Style="{StaticResource OrionTagStyle}">
+                                            <TextBlock Text="{x:Bind ProviderLabel}" Style="{StaticResource OrionMonoMetaStyle}" FontSize="10" />
+                                        </Border>
                                     </StackPanel>
-                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                                        <Button Content="Check" Tag="{x:Bind Id}" CornerRadius="8" Padding="12,6" Click="OnCheckOneClicked" />
-                                        <Button Content="Install / Update" Tag="{x:Bind}" Style="{ThemeResource AccentButtonStyle}" CornerRadius="8" Padding="12,6" Click="OnInstallClicked" />
-                                        <Button Content="Remove" Tag="{x:Bind Id}" CornerRadius="8" Padding="12,6" Click="OnRemoveClicked" />
-                                    </StackPanel>
-                                </Grid>
-
-                                <TextBlock Text="{x:Bind StatusMessage, Mode=OneWay}" FontSize="13" Foreground="{ThemeResource OrionTextSecondaryBrush}" TextWrapping="Wrap" />
-                                <TextBlock Text="{x:Bind SelectedRuleReason, Mode=OneWay}" Style="{StaticResource OrionMonoMetaStyle}" TextWrapping="Wrap" />
-                                <TextBlock Text="{x:Bind ChecksumLabel, Mode=OneWay}" Style="{StaticResource OrionMonoMetaStyle}" TextWrapping="Wrap" />
-                                <TextBlock Text="Orbit apps are not reviewed by Orion Store." Style="{StaticResource OrionMonoMetaStyle}" />
-
-                                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center"
-                                            Visibility="{x:Bind HasPendingRename, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
-                                    <Button Content="Confirm URL update" Tag="{x:Bind Id}" CornerRadius="8" Padding="10,5" Click="OnConfirmRenameClicked" />
+                                    <TextBlock Text="{x:Bind NormalizedUrl}" Style="{StaticResource OrionMonoMetaStyle}" />
                                 </StackPanel>
-
-                                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                                    <TextBlock Text="Installed:" Style="{StaticResource OrionMonoMetaStyle}" VerticalAlignment="Center" />
-                                    <TextBlock Text="{x:Bind DisplayInstalledVersion, Mode=OneWay}" Style="{StaticResource OrionMonoMetaStyle}" VerticalAlignment="Center" />
-                                    <TextBox x:Name="ConfirmVerBox" PlaceholderText="Confirm version (e.g. 1.2.3)" Width="200" CornerRadius="8" />
-                                    <Button Content="Save version" Tag="{x:Bind Id}" CornerRadius="8" Padding="10,5" Click="OnSaveInstalledVersionClicked" />
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                    <Button Content="Check" Tag="{x:Bind Id}" CornerRadius="8" Padding="12,6" Click="OnCheckOneClicked" />
+                                    <Button Content="Install / Update" Tag="{x:Bind}" Style="{ThemeResource AccentButtonStyle}" CornerRadius="8" Padding="12,6" Click="OnInstallClicked" />
+                                    <Button Content="Remove" Tag="{x:Bind Id}" CornerRadius="8" Padding="12,6" Click="OnRemoveClicked" />
                                 </StackPanel>
+                            </Grid>
 
-                                <ComboBox Header="Selected Release File (choose another to remember)"
-                                          ItemsSource="{x:Bind AvailableVariants}"
-                                          DisplayMemberPath="FileName"
-                                          SelectedItem="{x:Bind SelectedVariant}"
-                                          Tag="{x:Bind Id}"
-                                          SelectionChanged="OnAssetSelectionChanged"
-                                          MinWidth="320"
-                                          CornerRadius="8" />
+                            <TextBlock Text="{x:Bind StatusMessage, Mode=OneWay}" FontSize="13" Foreground="{ThemeResource OrionTextSecondaryBrush}" TextWrapping="Wrap" />
+                            <TextBlock Text="{x:Bind SelectedRuleReason, Mode=OneWay}" Style="{StaticResource OrionMonoMetaStyle}" TextWrapping="Wrap" />
+                            <TextBlock Text="{x:Bind ChecksumLabel, Mode=OneWay}" Style="{StaticResource OrionMonoMetaStyle}" TextWrapping="Wrap" />
+                            <TextBlock Text="Orbit apps are not reviewed by Orion Store." Style="{StaticResource OrionMonoMetaStyle}" />
+
+                            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center"
+                                        Visibility="{x:Bind HasPendingRename, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                                <Button Content="Confirm URL update" Tag="{x:Bind Id}" CornerRadius="8" Padding="10,5" Click="OnConfirmRenameClicked" />
                             </StackPanel>
-                        </Border>
-                    </DataTemplate>
-                </ListView.ItemTemplate>
-            </ListView>
-        </ScrollViewer>
+
+                            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <TextBlock Text="Installed:" Style="{StaticResource OrionMonoMetaStyle}" VerticalAlignment="Center" />
+                                <TextBlock Text="{x:Bind DisplayInstalledVersion, Mode=OneWay}" Style="{StaticResource OrionMonoMetaStyle}" VerticalAlignment="Center" />
+                                <TextBox x:Name="ConfirmVerBox" PlaceholderText="Confirm version (e.g. 1.2.3)" Width="200" CornerRadius="8" />
+                                <Button Content="Save version" Tag="{x:Bind Id}" CornerRadius="8" Padding="10,5" Click="OnSaveInstalledVersionClicked" />
+                            </StackPanel>
+
+                            <ComboBox Header="Selected Release File (choose another to remember)"
+                                      ItemsSource="{x:Bind AvailableVariants}"
+                                      DisplayMemberPath="FileName"
+                                      SelectedItem="{x:Bind SelectedVariant}"
+                                      Tag="{x:Bind Id}"
+                                      SelectionChanged="OnAssetSelectionChanged"
+                                      MinWidth="320"
+                                      CornerRadius="8" />
+                        </StackPanel>
+                    </Border>
+                </DataTemplate>
+            </ListView.ItemTemplate>
+        </ListView>
     </Grid>
 </Page>
