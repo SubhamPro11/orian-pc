@@ -10,6 +10,7 @@ public interface IInstalledAppsService
 {
     Task<List<InstalledAppInfo>> GetInstalledAppsAsync(CancellationToken ct = default);
     List<UpdateItem> FindAvailableUpdates(IEnumerable<AppItem> catalogApps, IEnumerable<InstalledAppInfo> installedApps);
+    List<(AppItem CatalogApp, InstalledAppInfo InstalledApp)> FindCatalogMatches(IEnumerable<AppItem> catalogApps, IEnumerable<InstalledAppInfo> installedApps);
     Task<bool> UninstallAsync(InstalledAppInfo app, CancellationToken ct = default);
 }
 
@@ -79,21 +80,37 @@ public sealed class InstalledAppsService : IInstalledAppsService
             .ToList();
     }
 
-    public List<UpdateItem> FindAvailableUpdates(IEnumerable<AppItem> catalogApps, IEnumerable<InstalledAppInfo> installedApps)
+    public List<(AppItem CatalogApp, InstalledAppInfo InstalledApp)> FindCatalogMatches(
+        IEnumerable<AppItem> catalogApps,
+        IEnumerable<InstalledAppInfo> installedApps)
     {
         var installedList = installedApps.ToList();
-        var updates = new List<UpdateItem>();
+        var matches = new List<(AppItem, InstalledAppInfo)>();
 
         foreach (var app in catalogApps.Where(a => a.Platform == PlatformType.PC))
         {
-            var match = installedList.FirstOrDefault(i =>
-                string.Equals(i.Id, app.Id, StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(i.DisplayName, app.Name, StringComparison.OrdinalIgnoreCase));
-            if (match == null) continue;
+            var match = installedList.FirstOrDefault(i => IsAppMatch(app, i));
+            if (match != null)
+            {
+                matches.Add((app, match));
+            }
+        }
 
-            var targetVer = string.IsNullOrWhiteSpace(app.LatestVersion) || app.LatestVersion == "Latest"
+        return matches;
+    }
+
+    public List<UpdateItem> FindAvailableUpdates(IEnumerable<AppItem> catalogApps, IEnumerable<InstalledAppInfo> installedApps)
+    {
+        var updates = new List<UpdateItem>();
+
+        foreach (var (app, match) in FindCatalogMatches(catalogApps, installedApps))
+        {
+            var targetVer = string.IsNullOrWhiteSpace(app.LatestVersion) || app.LatestVersion.Equals("Latest", StringComparison.OrdinalIgnoreCase)
                 ? app.Version
                 : app.LatestVersion;
+
+            if (string.IsNullOrWhiteSpace(targetVer) || targetVer.Equals("Latest", StringComparison.OrdinalIgnoreCase))
+                continue;
 
             if (VersionService.IsNewer(targetVer, match.DisplayVersion))
             {
@@ -107,6 +124,39 @@ public sealed class InstalledAppsService : IInstalledAppsService
         }
 
         return updates;
+    }
+
+    public static bool IsAppMatch(AppItem catalogApp, InstalledAppInfo installed)
+    {
+        if (!string.IsNullOrWhiteSpace(catalogApp.WinGetId) &&
+            !string.IsNullOrWhiteSpace(installed.WinGetId) &&
+            string.Equals(catalogApp.WinGetId, installed.WinGetId, StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        if (string.Equals(installed.Id, catalogApp.Id, StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        if (!string.IsNullOrWhiteSpace(catalogApp.PackageName) &&
+            string.Equals(installed.Id, catalogApp.PackageName, StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        var normInstalled = NormalizeDisplayName(installed.DisplayName);
+        var normCatalog = NormalizeDisplayName(catalogApp.Name);
+        return !string.IsNullOrEmpty(normCatalog) &&
+               string.Equals(normInstalled, normCatalog, StringComparison.OrdinalIgnoreCase);
+    }
+
+    public static string NormalizeDisplayName(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return string.Empty;
+        var s = name.Trim();
+        // Strip trailing architecture/edition parentheses like "(x64)", "(64-bit)"
+        s = System.Text.RegularExpressions.Regex.Replace(s, @"\s*\((?:x64|x86|arm64|64-bit|32-bit)\)\s*$", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        // Strip trailing version numbers like " 26.06" or " v1.2.3"
+        s = System.Text.RegularExpressions.Regex.Replace(s, @"\s+v?\d+(?:\.\d+)+\s*$", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        return s.Trim();
     }
 
     public async Task<bool> UninstallAsync(InstalledAppInfo app, CancellationToken ct = default)

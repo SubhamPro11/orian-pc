@@ -99,6 +99,18 @@ jobs:
           path: artifacts
           merge-multiple: true
 
+      - name: Generate and sign SHA-256 checksums
+        env:
+          SIGNING_KEY: ${{ secrets.CATALOG_SIGNING_PRIVATE_KEY }}
+        run: |
+          cd artifacts
+          sha256sum * > checksums.sha256
+          if [ -n "$SIGNING_KEY" ]; then
+            printf '%s\n' "$SIGNING_KEY" > /tmp/signing_key.pem
+            openssl dgst -sha256 -sign /tmp/signing_key.pem checksums.sha256 | base64 -w 0 > checksums.sha256.sig
+            rm -f /tmp/signing_key.pem
+          fi
+
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:

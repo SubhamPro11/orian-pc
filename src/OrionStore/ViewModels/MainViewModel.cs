@@ -17,6 +17,7 @@ public sealed partial class MainViewModel : ObservableObject
     private readonly IInstalledAppsService _installedAppsService;
     private readonly IWinGetService? _winGetService;
     private readonly ILogService? _logService;
+    private readonly SemaphoreSlim _refreshUpdatesLock = new(1, 1);
     private CancellationTokenSource? _wingetSearchCts;
     private List<WinGetPackageInfo> _wingetSearchCache = [];
 
@@ -85,6 +86,10 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] private string _rateLimitStatus = "Not checked";
     [ObservableProperty] private string _settingsStatusMessage = string.Empty;
     [ObservableProperty] private string? _winGetStatusMessage;
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(RefreshInstalledAndUpdatesCommand))]
+    private bool _isCheckingUpdates;
+    [ObservableProperty] private string _updatesStatusText = "Click Check updates to scan installed Windows apps.";
 
     public event Action<string, object?>? NavigationRequested;
     public event Action<ElementTheme>? ThemeChangeRequested;
@@ -392,87 +397,152 @@ public sealed partial class MainViewModel : ObservableObject
         RateLimitStatus = $"{info.Remaining} / {info.Limit} requests remaining";
     }
 
-    [RelayCommand]
+    private bool CanCheckUpdates() => !IsCheckingUpdates;
+
+    [RelayCommand(CanExecute = nameof(CanCheckUpdates))]
     public async Task RefreshInstalledAndUpdatesAsync()
     {
-        var installed = await _installedAppsService.GetInstalledAppsAsync();
-        var updates = _installedAppsService.FindAvailableUpdates(AllApps, installed);
+        if (!await _refreshUpdatesLock.WaitAsync(0))
+            return;
 
-        if (_winGetService != null)
+        IsCheckingUpdates = true;
+        UpdatesStatusText = "Scanning installed apps and checking releases...";
+
+        try
         {
-            try
+            var installed = await _installedAppsService.GetInstalledAppsAsync();
+
+            // Resolve real release versions for installed catalog apps still marked "Latest"
+            var matched = _installedAppsService.FindCatalogMatches(AllApps, installed)
+                .Select(m => m.CatalogApp)
+                .Distinct()
+                .Where(a => (string.IsNullOrWhiteSpace(a.LatestVersion) ||
+                             a.LatestVersion.Equals("Latest", StringComparison.OrdinalIgnoreCase)) &&
+                            a.SourceProvider is SourceProvider.GitHub or SourceProvider.GitLab or SourceProvider.Codeberg)
+                .Take(25)
+                .ToList();
+
+            if (matched.Count > 0)
             {
-                var avail = await _winGetService.CheckAvailabilityAsync();
-                if (avail.Available)
+                using var gate = new SemaphoreSlim(4, 4);
+                var tasks = matched.Select(async app =>
                 {
-                    var wgInstalled = await _winGetService.GetInstalledAndUpdatesAsync();
-                    var existingWingetIds = new HashSet<string>(
-                        installed.Where(i => !string.IsNullOrWhiteSpace(i.WinGetId)).Select(i => i.WinGetId!),
-                        StringComparer.OrdinalIgnoreCase);
-
-                    foreach (var wg in wgInstalled)
+                    await gate.WaitAsync();
+                    try
                     {
-                        if (!string.IsNullOrWhiteSpace(wg.Id) && !existingWingetIds.Contains(wg.Id))
+                        var res = await _releaseService.FetchReleasesAsync(app);
+                        if (res.IsRateLimited) IsRateLimited = true;
+                        var latest = res.Versions.FirstOrDefault();
+                        if (latest != null && !string.IsNullOrWhiteSpace(latest.Version))
                         {
-                            installed.Add(new InstalledAppInfo
+                            app.LatestVersion = latest.Version;
+                            app.Version = latest.Version;
+                            if (latest.Variants.Count > 0)
                             {
-                                Id = $"winget:{wg.Id}",
-                                DisplayName = wg.Name,
-                                DisplayVersion = wg.InstalledVersion ?? wg.Version,
-                                Source = "WinGet",
-                                WinGetId = wg.Id
-                            });
-                            existingWingetIds.Add(wg.Id);
+                                app.Variants.Clear();
+                                app.Variants.AddRange(latest.Variants);
+                                app.DownloadUrl = latest.Variants[0].Url;
+                            }
                         }
+                    }
+                    catch
+                    {
+                        // Ignore individual release lookup failures
+                    }
+                    finally
+                    {
+                        gate.Release();
+                    }
+                });
+                await Task.WhenAll(tasks);
+            }
 
-                        if (!string.IsNullOrWhiteSpace(wg.AvailableVersion) &&
-                            !updates.Any(u => string.Equals(u.CatalogApp.WinGetId, wg.Id, StringComparison.OrdinalIgnoreCase)))
+            var updates = _installedAppsService.FindAvailableUpdates(AllApps, installed);
+
+            if (_winGetService != null)
+            {
+                try
+                {
+                    var avail = await _winGetService.CheckAvailabilityAsync();
+                    if (avail.Available)
+                    {
+                        var wgInstalled = await _winGetService.GetInstalledAndUpdatesAsync();
+                        var existingWingetIds = new HashSet<string>(
+                            installed.Where(i => !string.IsNullOrWhiteSpace(i.WinGetId)).Select(i => i.WinGetId!),
+                            StringComparer.OrdinalIgnoreCase);
+
+                        foreach (var wg in wgInstalled)
                         {
-                            var catalogApp = new AppItem
+                            if (!string.IsNullOrWhiteSpace(wg.Id) && !existingWingetIds.Contains(wg.Id))
                             {
-                                Id = $"winget:{wg.Id}",
-                                Name = wg.Name,
-                                Author = wg.Publisher,
-                                Version = wg.AvailableVersion,
-                                LatestVersion = wg.AvailableVersion,
-                                Platform = PlatformType.PC,
-                                WinGetId = wg.Id,
-                                WinGetIconUrl = wg.IconUrl
-                            };
-                            updates.Add(new UpdateItem
-                            {
-                                CatalogApp = catalogApp,
-                                InstalledApp = new InstalledAppInfo
+                                installed.Add(new InstalledAppInfo
                                 {
                                     Id = $"winget:{wg.Id}",
                                     DisplayName = wg.Name,
                                     DisplayVersion = wg.InstalledVersion ?? wg.Version,
                                     Source = "WinGet",
                                     WinGetId = wg.Id
-                                },
-                                AvailableVersion = wg.AvailableVersion
-                            });
+                                });
+                                existingWingetIds.Add(wg.Id);
+                            }
+
+                            if (!string.IsNullOrWhiteSpace(wg.AvailableVersion) &&
+                                !wg.AvailableVersion.Equals("Unknown", StringComparison.OrdinalIgnoreCase) &&
+                                !updates.Any(u => string.Equals(u.CatalogApp.WinGetId, wg.Id, StringComparison.OrdinalIgnoreCase)))
+                            {
+                                var catalogApp = new AppItem
+                                {
+                                    Id = $"winget:{wg.Id}",
+                                    Name = wg.Name,
+                                    Author = wg.Publisher,
+                                    Version = wg.AvailableVersion,
+                                    LatestVersion = wg.AvailableVersion,
+                                    Platform = PlatformType.PC,
+                                    WinGetId = wg.Id,
+                                    WinGetIconUrl = wg.IconUrl
+                                };
+                                updates.Add(new UpdateItem
+                                {
+                                    CatalogApp = catalogApp,
+                                    InstalledApp = new InstalledAppInfo
+                                    {
+                                        Id = $"winget:{wg.Id}",
+                                        DisplayName = wg.Name,
+                                        DisplayVersion = wg.InstalledVersion ?? wg.Version,
+                                        Source = "WinGet",
+                                        WinGetId = wg.Id
+                                    },
+                                    AvailableVersion = wg.AvailableVersion
+                                });
+                            }
                         }
                     }
+                    else if (avail.IsMissingOrOutdated)
+                    {
+                        WinGetStatusMessage = avail.DiagnosticMessage;
+                    }
                 }
-                else if (avail.IsMissingOrOutdated)
+                catch (Exception ex)
                 {
-                    WinGetStatusMessage = avail.DiagnosticMessage;
+                    _logService?.LogError("WinGet refresh failed", ex);
                 }
             }
-            catch (Exception ex)
-            {
-                _logService?.LogError("WinGet refresh failed", ex);
-            }
+
+            InstalledApps.Clear();
+            foreach (var i in installed.OrderBy(a => a.DisplayName, StringComparer.OrdinalIgnoreCase))
+                InstalledApps.Add(i);
+
+            AvailableUpdates.Clear();
+            foreach (var u in updates) AvailableUpdates.Add(u);
+            UpdatesCount = AvailableUpdates.Count;
+
+            UpdatesStatusText = $"Checked {DateTime.Now:HH:mm} · {InstalledApps.Count} installed apps scanned, {UpdatesCount} update(s) available.";
         }
-
-        InstalledApps.Clear();
-        foreach (var i in installed.OrderBy(a => a.DisplayName, StringComparer.OrdinalIgnoreCase))
-            InstalledApps.Add(i);
-
-        AvailableUpdates.Clear();
-        foreach (var u in updates) AvailableUpdates.Add(u);
-        UpdatesCount = AvailableUpdates.Count;
+        finally
+        {
+            IsCheckingUpdates = false;
+            _refreshUpdatesLock.Release();
+        }
     }
 
     public async Task StartWinGetInstallAsync(AppItem app, Func<string, string, Task<bool>> confirmAgreementsAsync)

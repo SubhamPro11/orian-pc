@@ -25,9 +25,9 @@ public sealed class AppItem
     public string Name { get; init; } = string.Empty;
     public string Description { get; init; } = string.Empty;
     public string IconUrl { get; init; } = string.Empty;
-    public string Version { get; init; } = "Latest";
-    public string LatestVersion { get; init; } = "Latest";
-    public string DownloadUrl { get; init; } = "#";
+    public string Version { get; set; } = "Latest";
+    public string LatestVersion { get; set; } = "Latest";
+    public string DownloadUrl { get; set; } = "#";
     public string? RepoUrl { get; init; }
     public string? GitHubRepo { get; init; }
     public string? GitLabRepo { get; init; }
