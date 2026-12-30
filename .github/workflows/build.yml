@@ -43,13 +43,19 @@ jobs:
       - name: Determine version
         id: ver
         shell: pwsh
+        env:
+          RELEASE_VERSION_INPUT: ${{ github.event.inputs.release_version }}
         run: |
           $shouldRelease = "false"
           if ("${{ github.ref }}" -match '^refs/tags/v(.+)$') {
             $v = $matches[1]
             $shouldRelease = "true"
-          } elseif ("${{ github.event_name }}" -eq "workflow_dispatch" -and -not [string]::IsNullOrWhiteSpace("${{ github.event.inputs.release_version }}")) {
-            $v = "${{ github.event.inputs.release_version }}".Trim().TrimStart('v', 'V')
+          } elseif ("${{ github.event_name }}" -eq "workflow_dispatch" -and -not [string]::IsNullOrWhiteSpace($env:RELEASE_VERSION_INPUT)) {
+            $candidate = $env:RELEASE_VERSION_INPUT.Trim().TrimStart('v', 'V')
+            if ($candidate -notmatch '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$') {
+              throw "Invalid release_version '$($env:RELEASE_VERSION_INPUT)'. Expected semver like 1.2.3 or 1.2.3-beta.1."
+            }
+            $v = $candidate
             $shouldRelease = "true"
           } else {
             $v = "0.0.${{ github.run_number }}"

@@ -78,6 +78,26 @@ public class SelfUpdateTests
         Assert.Equal(sha, resGood.ExpectedSha256);
     }
 
+    [Fact]
+    public async Task CheckForStoreUpdate_IgnoresEqualAndLowerVersions()
+    {
+        using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var sigSvc = new CatalogSignatureService(ecdsa.ExportSubjectPublicKeyInfoPem());
+
+        var probeSvc = new SelfUpdateService(new HttpClient(new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.NotFound))), sigSvc);
+        var current = probeSvc.CurrentStoreVersion;
+
+        foreach (var candidate in new[] { current, "0.0.1" })
+        {
+            var json = $$"""[{"tag_name":"v{{candidate}}","draft":false,"prerelease":false,"assets":[]}]""";
+            var http = new HttpClient(new StubHandler(_ =>
+                new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(json, Encoding.UTF8, "application/json") }));
+            var svc = new SelfUpdateService(http, sigSvc);
+            var res = await svc.CheckForStoreUpdateAsync();
+            Assert.False(res.Available);
+        }
+    }
+
     private sealed class StubHandler(Func<HttpRequestMessage, HttpResponseMessage> responder) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
