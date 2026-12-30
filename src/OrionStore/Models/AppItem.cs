@@ -13,6 +13,7 @@ public sealed class AppVariant
 public sealed class VersionOption
 {
     public UpdateStream Stream { get; init; } = UpdateStream.Stable;
+    public long? ReleaseId { get; init; }
     public string Version { get; init; } = string.Empty;
     public DateTimeOffset? ReleaseDate { get; init; }
     public string? ReleaseNotes { get; init; }

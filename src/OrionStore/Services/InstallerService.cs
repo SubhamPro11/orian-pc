@@ -73,16 +73,29 @@ public sealed class InstallerService : IInstallerService
         };
     }
 
-    public static string FormatSafetyPrompt(InstallSafetyReport report, PackageType pkgType, string appName, string? version)
+    public static string FormatSafetyPrompt(
+        InstallSafetyReport report,
+        PackageType pkgType,
+        string appName,
+        string? version,
+        bool isOrbit = false,
+        string? expectedSha256 = null)
     {
         var sb = new StringBuilder();
         var actionLine = pkgType == PackageType.Zip
             ? $"Extract portable archive '{report.FileName}' for {appName} ({version ?? "Local"})?"
             : $"Run {pkgType} installer '{report.FileName}' for {appName} ({version ?? "Local"})?";
         sb.AppendLine(actionLine);
+        if (isOrbit)
+        {
+            sb.AppendLine("Notice: Orbit apps are not reviewed by Orion Store.");
+        }
         sb.AppendLine();
         sb.AppendLine($"Size: {report.FileSizeBytes / (1024.0 * 1024.0):F2} MB ({report.FileSizeBytes:N0} bytes)");
         sb.AppendLine($"SHA-256: {report.Sha256}");
+        sb.AppendLine(string.IsNullOrWhiteSpace(expectedSha256)
+            ? "Published Checksum: No checksum published"
+            : $"Published Checksum: {expectedSha256}");
         sb.AppendLine();
 
         // Authenticode panel
@@ -126,7 +139,8 @@ public sealed class InstallerService : IInstallerService
             throw new InvalidOperationException("User confirmation callback is required before running any installer.");
 
         var report = await InspectLocalFileAsync(item.LocalFilePath, item.AppId, ct);
-        var prompt = FormatSafetyPrompt(report, item.PackageType, item.AppName, item.Version);
+        var isOrbit = item.AppId.StartsWith("orbit:", StringComparison.OrdinalIgnoreCase);
+        var prompt = FormatSafetyPrompt(report, item.PackageType, item.AppName, item.Version, isOrbit, item.ExpectedSha256);
 
         var confirmed = await confirmActionAsync($"Install {item.AppName}", prompt);
         if (!confirmed) return false;

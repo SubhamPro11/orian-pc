@@ -18,6 +18,7 @@ public sealed partial class MainViewModel : ObservableObject
     private readonly IIgnoredUpdatesService? _ignoredUpdates;
     private readonly IBackgroundTaskService? _backgroundTask;
     private readonly IWinGetService? _winGetService;
+    private readonly IOrbitService? _orbitService;
     private readonly ILogService? _logService;
     private readonly SemaphoreSlim _refreshUpdatesLock = new(1, 1);
     private CancellationTokenSource? _wingetSearchCts;
@@ -33,6 +34,7 @@ public sealed partial class MainViewModel : ObservableObject
         IIgnoredUpdatesService? ignoredUpdates = null,
         IBackgroundTaskService? backgroundTask = null,
         IWinGetService? winGetService = null,
+        IOrbitService? orbitService = null,
         ILogService? logService = null)
     {
         _catalogService = catalogService;
@@ -44,6 +46,7 @@ public sealed partial class MainViewModel : ObservableObject
         _ignoredUpdates = ignoredUpdates;
         _backgroundTask = backgroundTask;
         _winGetService = winGetService;
+        _orbitService = orbitService;
         _logService = logService;
 
         if (_backgroundTask != null)
@@ -59,12 +62,105 @@ public sealed partial class MainViewModel : ObservableObject
             _backgroundLastError = _backgroundTask.Settings.LastError ?? string.Empty;
         }
         RefreshIgnoredUpdatesList();
+        RefreshOrbitSourcesList();
     }
 
     public ObservableCollection<DownloadItem> DownloadQueue => _downloadService.Queue;
     public ObservableCollection<InstalledAppInfo> InstalledApps { get; } = [];
     public ObservableCollection<UpdateItem> AvailableUpdates { get; } = [];
     public ObservableCollection<IgnoredUpdateEntry> IgnoredUpdates { get; } = [];
+    public ObservableCollection<OrbitSource> OrbitSources { get; } = [];
+
+    public void RefreshOrbitSourcesList()
+    {
+        OrbitSources.Clear();
+        if (_orbitService == null) return;
+        foreach (var s in _orbitService.GetSources()) OrbitSources.Add(s);
+    }
+
+    public async Task<(bool Success, string? Error)> AddOrbitSourceAsync(
+        string repoUrl,
+        string? name,
+        bool includePreReleases,
+        string? fileNameFilter,
+        int checkIntervalHours)
+    {
+        if (_orbitService == null) return (false, "Orbit service unavailable.");
+
+        if (OrbitService.TryNormalizeRepoUrl(repoUrl, out var provider, out var repoPath, out _, out var urlErr))
+        {
+            var dup = OrbitService.FindCatalogDuplicate(AllApps, provider, repoPath);
+            if (dup != null)
+            {
+                return (false, $"Already in catalog as '{dup.Name}'. Open it from Browse instead.");
+            }
+        }
+        else
+        {
+            return (false, urlErr);
+        }
+
+        var (ok, src, err) = _orbitService.AddOrUpdateSource(repoUrl, name, includePreReleases, fileNameFilter, checkIntervalHours);
+        if (!ok || src == null) return (false, err);
+
+        await _orbitService.CheckSourceAsync(src.Id);
+        RefreshOrbitSourcesList();
+        return (true, null);
+    }
+
+    public void ConfirmOrbitInstalledVersion(string id, string version)
+    {
+        _orbitService?.MarkInstalledVersion(id, version);
+        RefreshOrbitSourcesList();
+    }
+
+    public void ConfirmOrbitRename(string id)
+    {
+        _orbitService?.ConfirmRename(id);
+        RefreshOrbitSourcesList();
+    }
+
+    public void RemoveOrbitSource(string id)
+    {
+        if (_orbitService == null) return;
+        _orbitService.RemoveSource(id);
+        RefreshOrbitSourcesList();
+    }
+
+    public async Task CheckOrbitSourceAsync(string id)
+    {
+        if (_orbitService == null) return;
+        await _orbitService.CheckSourceAsync(id);
+        RefreshOrbitSourcesList();
+    }
+
+    public void SelectOrbitPreferredAsset(string id, string fileName)
+    {
+        _orbitService?.SavePreferredAsset(id, fileName);
+        RefreshOrbitSourcesList();
+    }
+
+    public void InstallOrbitSource(OrbitSource source)
+    {
+        var variant = source.SelectedVariant;
+        if (variant == null) return;
+
+        var app = source.ToAppItem();
+        if (!string.IsNullOrWhiteSpace(source.LatestVersion))
+            _orbitService?.MarkInstalledVersion(source.Id, source.LatestVersion);
+
+        _ = _downloadService.EnqueueAsync(app, variant);
+        NavigationRequested?.Invoke("Downloads", null);
+    }
+
+    public string ExportOrbitJson() => _orbitService?.ExportJson() ?? "[]";
+    public (int Imported, int Skipped) ImportOrbitJson(string json)
+    {
+        if (_orbitService == null) return (0, 0);
+        var res = _orbitService.ImportJson(json);
+        RefreshOrbitSourcesList();
+        return res;
+    }
 
     [ObservableProperty] private bool _backgroundUpdatesEnabled;
     [ObservableProperty] private int _backgroundIntervalHours = 12;
@@ -105,6 +201,7 @@ public sealed partial class MainViewModel : ObservableObject
         AvailableUpdates.Remove(upd);
         UpdatesCount = AvailableUpdates.Count;
         RefreshIgnoredUpdatesList();
+        RefreshOrbitSourcesList();
     }
 
     public void UnignoreUpdate(string appId)
@@ -685,6 +782,38 @@ public sealed partial class MainViewModel : ObservableObject
                 {
                     _logService?.LogError("WinGet refresh failed", ex);
                 }
+            }
+
+            if (_orbitService != null)
+            {
+                foreach (var src in _orbitService.GetSources())
+                {
+                    if (src.LastCheckedUtc == null ||
+                        DateTimeOffset.UtcNow - src.LastCheckedUtc.Value >= TimeSpan.FromHours(src.CheckIntervalHours))
+                    {
+                        await _orbitService.CheckSourceAsync(src.Id);
+                    }
+
+                    var orbitInstalled = new InstalledAppInfo
+                    {
+                        Id = src.Id,
+                        DisplayName = src.Name,
+                        DisplayVersion = src.DisplayInstalledVersion,
+                        Source = "Orbit"
+                    };
+                    installed.Add(orbitInstalled);
+
+                    if (OrbitService.IsOrbitUpdateAvailable(src))
+                    {
+                        updates.Add(new UpdateItem
+                        {
+                            CatalogApp = src.ToAppItem(),
+                            InstalledApp = orbitInstalled,
+                            AvailableVersion = src.LatestVersion!
+                        });
+                    }
+                }
+                RefreshOrbitSourcesList();
             }
 
             InstalledApps.Clear();

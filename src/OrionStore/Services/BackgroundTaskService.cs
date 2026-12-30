@@ -59,6 +59,7 @@ public interface IBackgroundTaskService
         ICredentialService? credentialService = null,
         HttpClient? httpClient = null,
         Action<int>? notifyAction = null,
+        IOrbitService? orbitService = null,
         CancellationToken ct = default);
 }
 
@@ -263,6 +264,7 @@ public sealed class BackgroundTaskService : IBackgroundTaskService
         ICredentialService? credentialService = null,
         HttpClient? httpClient = null,
         Action<int>? notifyAction = null,
+        IOrbitService? orbitService = null,
         CancellationToken ct = default)
     {
         var (hasNet, isMetered, isBatterySaver) = ProbeSystemConditions();
@@ -293,6 +295,7 @@ public sealed class BackgroundTaskService : IBackgroundTaskService
 
             var installed = await installedAppsService.GetInstalledAppsAsync(ct);
 
+            int remainingLookups = MaxReleaseLookupsPerRun;
             if (releaseService != null)
             {
                 var matched = installedAppsService.FindCatalogMatches(catalog.Apps, installed)
@@ -300,16 +303,18 @@ public sealed class BackgroundTaskService : IBackgroundTaskService
                     .Distinct()
                     .Where(a => string.IsNullOrWhiteSpace(a.LatestVersion) ||
                                 a.LatestVersion.Equals("Latest", StringComparison.OrdinalIgnoreCase))
-                    .Take(MaxReleaseLookupsPerRun)
+                    .Take(remainingLookups)
                     .ToList();
 
                 foreach (var app in matched)
                 {
-                    if (ct.IsCancellationRequested) break;
+                    if (ct.IsCancellationRequested || remainingLookups <= 0) break;
+                    remainingLookups--;
                     var res = await releaseService.FetchReleasesAsync(app, ct);
                     if (res.IsRateLimited)
                     {
                         _log?.LogInfo("Background check stopped early due to provider rate limit (403/429).");
+                        remainingLookups = 0;
                         break;
                     }
                     var latest = res.Versions.FirstOrDefault();
@@ -321,8 +326,47 @@ public sealed class BackgroundTaskService : IBackgroundTaskService
                 }
             }
 
-            var updates = ignoredUpdatesService.FilterUpdates(
-                installedAppsService.FindAvailableUpdates(catalog.Apps, installed));
+            var allUpdates = installedAppsService.FindAvailableUpdates(catalog.Apps, installed);
+
+            if (orbitService != null)
+            {
+                var nowUtc = DateTimeOffset.UtcNow;
+                foreach (var src in orbitService.GetSources())
+                {
+                    if (ct.IsCancellationRequested) break;
+
+                    var interval = TimeSpan.FromHours(Math.Clamp(src.CheckIntervalHours, 1, 168));
+                    var due = src.LastCheckedUtc == null || (nowUtc - src.LastCheckedUtc.Value) >= interval;
+                    if (due && remainingLookups > 0)
+                    {
+                        remainingLookups--;
+                        await orbitService.CheckSourceAsync(src.Id, ct);
+                        if (src.StatusMessage.Contains("rate limit", StringComparison.OrdinalIgnoreCase))
+                        {
+                            _log?.LogInfo("Background check stopped Orbit lookups due to rate limit.");
+                            remainingLookups = 0;
+                        }
+                    }
+
+                    if (OrbitService.IsOrbitUpdateAvailable(src))
+                    {
+                        allUpdates.Add(new UpdateItem
+                        {
+                            CatalogApp = src.ToAppItem(),
+                            InstalledApp = new InstalledAppInfo
+                            {
+                                Id = src.Id,
+                                DisplayName = src.Name,
+                                DisplayVersion = src.DisplayInstalledVersion,
+                                Source = "Orbit"
+                            },
+                            AvailableVersion = src.LatestVersion!
+                        });
+                    }
+                }
+            }
+
+            var updates = ignoredUpdatesService.FilterUpdates(allUpdates);
 
             var notifiedMap = LoadNotifiedVersions();
             var newlyNotifiable = updates.Where(u =>

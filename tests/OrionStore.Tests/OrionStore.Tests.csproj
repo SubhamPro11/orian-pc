@@ -41,5 +41,6 @@
     <Compile Include="..\..\src\OrionStore\Services\VirusTotalService.cs" Link="Services\VirusTotalService.cs" />
     <Compile Include="..\..\src\OrionStore\Services\IgnoredUpdatesService.cs" Link="Services\IgnoredUpdatesService.cs" />
     <Compile Include="..\..\src\OrionStore\Services\BackgroundTaskService.cs" Link="Services\BackgroundTaskService.cs" />
+    <Compile Include="..\..\src\OrionStore\Services\OrbitService.cs" Link="Services\OrbitService.cs" />
   </ItemGroup>
 </Project>

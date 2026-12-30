@@ -82,6 +82,8 @@ public partial class App : Application
         services.AddSingleton<IIgnoredUpdatesService>(_ => new IgnoredUpdatesService());
         services.AddSingleton<IBackgroundTaskService>(sp =>
             new BackgroundTaskService(log: sp.GetRequiredService<ILogService>()));
+        services.AddSingleton<IOrbitService>(sp =>
+            new OrbitService(sp.GetRequiredService<IReleaseService>(), log: sp.GetRequiredService<ILogService>()));
         services.AddSingleton<IWinGetService, WinGetService>();
         services.AddSingleton<MainViewModel>();
         return services.BuildServiceProvider();
@@ -183,6 +185,7 @@ public partial class App : Application
             var rel = Services.GetRequiredService<IReleaseService>();
             var cred = Services.GetRequiredService<ICredentialService>();
             var http = Services.GetRequiredService<HttpClient>();
+            var orbit = Services.GetService<IOrbitService>();
 
             await bg.RunBackgroundCheckAsync(cat, inst, ign, rel, cred, http, count =>
             {
@@ -197,7 +200,7 @@ public partial class App : Application
                 {
                     // Ignore toast errors in headless mode
                 }
-            });
+            }, orbitService: orbit);
         }
         catch (Exception ex)
         {

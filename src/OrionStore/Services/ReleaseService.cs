@@ -10,6 +10,7 @@ public sealed class ReleaseFetchResult
     public List<VersionOption> Versions { get; init; } = [];
     public bool IsRateLimited { get; init; }
     public string? ErrorMessage { get; init; }
+    public string? RedirectedRepoUrl { get; init; }
 }
 
 public interface IReleaseService
@@ -115,7 +116,25 @@ public sealed class ReleaseService : IReleaseService
         }
 
         var json = await res.Content.ReadAsStringAsync(ct);
-        return new ReleaseFetchResult { Versions = ParseGitHubOrCodebergReleases(json, app.ReleaseKeyword) };
+        string? redirectedUrl = null;
+        if (res.RequestMessage?.RequestUri is { } finalUri &&
+            finalUri.Host.Equals("api.github.com", StringComparison.OrdinalIgnoreCase))
+        {
+            // Check if GitHub API redirected from /repos/old/repo to /repos/new/repo
+            var m = System.Text.RegularExpressions.Regex.Match(
+                finalUri.AbsolutePath,
+                @"^/repos/([^/]+/[^/]+)/releases",
+                System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            if (m.Success && !m.Groups[1].Value.Equals(repo, StringComparison.OrdinalIgnoreCase))
+            {
+                redirectedUrl = $"https://github.com/{m.Groups[1].Value}";
+            }
+        }
+        return new ReleaseFetchResult
+        {
+            Versions = ParseGitHubOrCodebergReleases(json, app.ReleaseKeyword),
+            RedirectedRepoUrl = redirectedUrl
+        };
     }
 
     private async Task<ReleaseFetchResult> FetchCodebergReleasesAsync(AppItem app, CancellationToken ct)
@@ -133,7 +152,25 @@ public sealed class ReleaseService : IReleaseService
         }
 
         var json = await res.Content.ReadAsStringAsync(ct);
-        return new ReleaseFetchResult { Versions = ParseGitHubOrCodebergReleases(json, app.ReleaseKeyword) };
+        string? redirectedUrl = null;
+        if (res.RequestMessage?.RequestUri is { } finalUri &&
+            finalUri.Host.Equals("api.github.com", StringComparison.OrdinalIgnoreCase))
+        {
+            // Check if GitHub API redirected from /repos/old/repo to /repos/new/repo
+            var m = System.Text.RegularExpressions.Regex.Match(
+                finalUri.AbsolutePath,
+                @"^/repos/([^/]+/[^/]+)/releases",
+                System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            if (m.Success && !m.Groups[1].Value.Equals(repo, StringComparison.OrdinalIgnoreCase))
+            {
+                redirectedUrl = $"https://github.com/{m.Groups[1].Value}";
+            }
+        }
+        return new ReleaseFetchResult
+        {
+            Versions = ParseGitHubOrCodebergReleases(json, app.ReleaseKeyword),
+            RedirectedRepoUrl = redirectedUrl
+        };
     }
 
     private async Task<ReleaseFetchResult> FetchGitLabReleasesAsync(AppItem app, CancellationToken ct)
@@ -200,18 +237,33 @@ public sealed class ReleaseService : IReleaseService
                     }
 
                     long? size = a.TryGetProperty("size", out var sz) && sz.ValueKind == JsonValueKind.Number ? sz.GetInt64() : null;
+                    string? sha256 = null;
+                    if (a.TryGetProperty("digest", out var dg) && dg.ValueKind == JsonValueKind.String)
+                    {
+                        var rawDigest = dg.GetString()?.Trim();
+                        if (!string.IsNullOrWhiteSpace(rawDigest))
+                        {
+                            if (rawDigest.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase))
+                                rawDigest = rawDigest[7..].Trim();
+                            if (rawDigest.Length == 64 && rawDigest.All(Uri.IsHexDigit))
+                                sha256 = rawDigest.ToLowerInvariant();
+                        }
+                    }
+
                     variants.Add(new AppVariant
                     {
                         Arch = CatalogParser.DetermineArch(aName),
                         Url = aUrl,
                         FileName = aName,
                         SizeBytes = size,
-                        PackageType = pkgType
+                        PackageType = pkgType,
+                        Sha256 = sha256
                     });
                 }
 
                 if (variants.Count == 0) continue;
 
+                long? relId = rel.TryGetProperty("id", out var rid) && rid.ValueKind == JsonValueKind.Number ? rid.GetInt64() : null;
                 var versionStr = VersionService.ExtractVersion(tag);
                 if (string.IsNullOrWhiteSpace(versionStr)) versionStr = VersionService.ExtractVersion(name);
                 if (string.IsNullOrWhiteSpace(versionStr)) versionStr = tag;
@@ -219,6 +271,7 @@ public sealed class ReleaseService : IReleaseService
                 versions.Add(new VersionOption
                 {
                     Stream = VersionService.DetectStream(variants[0].FileName, tag, isPre),
+                    ReleaseId = relId,
                     Version = versionStr,
                     ReleaseDate = published,
                     ReleaseNotes = body,
