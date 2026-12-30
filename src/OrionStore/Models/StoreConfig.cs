@@ -34,7 +34,9 @@ public sealed class CatalogLoadResult
 {
     public List<AppItem> Apps { get; init; } = [];
     public StoreConfig? Config { get; init; }
+    public HashSet<string> HiddenIds { get; init; } = new(StringComparer.OrdinalIgnoreCase);
     public bool IsFromCache { get; init; }
     public string SourceName { get; init; } = string.Empty;
+    public DateTimeOffset? UpdatedAtUtc { get; init; }
     public string? ErrorMessage { get; init; }
 }

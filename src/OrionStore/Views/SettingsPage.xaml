@@ -133,6 +133,19 @@
                 </StackPanel>
             </Border>
 
+            <!-- Catalog & Freshness -->
+            <Border Style="{StaticResource OrionCardStyle}" Padding="20">
+                <StackPanel Spacing="12">
+                    <TextBlock Text="Catalog &amp; Offline Snapshot" Style="{StaticResource OrionSectionTitleStyle}" />
+                    <TextBlock Text="Orion Store embeds a compressed PC catalog snapshot for instant offline first launch and lazily loads additional shards on demand."
+                               Foreground="{ThemeResource OrionTextSecondaryBrush}" TextWrapping="Wrap" />
+                    <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                        <Button Content="Refresh Catalog" Command="{x:Bind ViewModel.LoadCatalogCommand}" CornerRadius="8" Padding="14,7" />
+                        <TextBlock Text="{x:Bind ViewModel.CatalogFreshnessText, Mode=OneWay}" Style="{StaticResource OrionMonoMetaStyle}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
             <!-- Store Self-Update -->
             <Border Style="{StaticResource OrionCardStyle}" Padding="20">
                 <StackPanel Spacing="12">

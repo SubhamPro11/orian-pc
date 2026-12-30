@@ -177,6 +177,7 @@ public sealed class BackgroundUpdatesTests : IDisposable
     {
         public Task<CatalogLoadResult?> LoadCachedCatalogAsync(CancellationToken ct = default) => Task.FromResult<CatalogLoadResult?>(result);
         public Task<CatalogLoadResult> LoadCatalogAsync(CancellationToken ct = default) => Task.FromResult(result);
+        public Task<List<AppItem>> LoadShardAsync(string shardKey, CancellationToken ct = default) => Task.FromResult<List<AppItem>>([]);
     }
 
     private sealed class FakeInstalledService(List<InstalledAppInfo> installed) : IInstalledAppsService

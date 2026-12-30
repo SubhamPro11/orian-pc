@@ -63,6 +63,18 @@
             </InfoBar.ActionButton>
         </InfoBar>
 
+        <!-- Offline Embedded Snapshot Platform Notice -->
+        <InfoBar Grid.Row="1" Severity="Informational" VerticalAlignment="Top"
+                 IsOpen="{x:Bind ViewModel.ShowSnapshotPlatformNotice, Mode=OneWay}"
+                 Visibility="{x:Bind ViewModel.ShowSnapshotPlatformNotice, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}"
+                 IsClosable="False"
+                 Title="Offline PC-only snapshot"
+                 Message="You're offline using the embedded PC snapshot. Android and TV listings will appear when you reconnect and refresh the catalog.">
+            <InfoBar.ActionButton>
+                <Button Content="Refresh" Command="{x:Bind ViewModel.LoadCatalogCommand}" />
+            </InfoBar.ActionButton>
+        </InfoBar>
+
         <!-- No Results Empty State -->
         <Border Grid.Row="1" Style="{StaticResource OrionCardStyle}" VerticalAlignment="Top"
                 Visibility="{x:Bind ViewModel.HasNoResults, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">

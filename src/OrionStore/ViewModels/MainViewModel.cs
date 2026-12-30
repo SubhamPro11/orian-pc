@@ -130,6 +130,7 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] private bool _isMaintenanceMode;
     [ObservableProperty] private string? _errorMessage;
     [ObservableProperty] private string _catalogSource = "Loading...";
+    [ObservableProperty] private string _catalogFreshnessText = "Not yet refreshed";
     [ObservableProperty] private string _searchQuery = string.Empty;
     [ObservableProperty] private int _updatesCount;
     [ObservableProperty] private AppItem? _selectedApp;
@@ -190,7 +191,13 @@ public sealed partial class MainViewModel : ObservableObject
     public bool IsAndroidSelected => SelectedPlatform == PlatformType.Android;
     public bool IsTvSelected => SelectedPlatform == PlatformType.TV;
     public bool HasSelectedInstalledApps => InstalledApps.Any(a => a.IsSelected == true);
-    public bool HasNoResults => !IsLoading && string.IsNullOrEmpty(ErrorMessage) && FilteredApps.Count == 0;
+    public bool ShowSnapshotPlatformNotice =>
+        !IsLoading &&
+        string.IsNullOrEmpty(ErrorMessage) &&
+        CatalogSource == "Embedded Snapshot" &&
+        (SelectedPlatform == PlatformType.Android || SelectedPlatform == PlatformType.TV) &&
+        FilteredApps.Count == 0;
+    public bool HasNoResults => !IsLoading && string.IsNullOrEmpty(ErrorMessage) && !ShowSnapshotPlatformNotice && FilteredApps.Count == 0;
 
     partial void OnUpdatesCountChanged(int value) => OnPropertyChanged(nameof(HasUpdates));
     partial void OnErrorMessageChanged(string? value) => OnPropertyChanged(nameof(HasError));
@@ -269,6 +276,7 @@ public sealed partial class MainViewModel : ObservableObject
                 CatalogSource = AllApps.Count > 0 ? "Catalog" : "Offline";
             }
             OnPropertyChanged(nameof(ShowSkeletons));
+            OnPropertyChanged(nameof(ShowSnapshotPlatformNotice));
             OnPropertyChanged(nameof(HasNoResults));
         }
     }
@@ -279,6 +287,8 @@ public sealed partial class MainViewModel : ObservableObject
         IsOffline = result.IsFromCache;
         IsMaintenanceMode = result.Config?.MaintenanceMode ?? false;
         CatalogSource = result.SourceName;
+        CatalogFreshnessText = CatalogService.FormatFreshness(result.UpdatedAtUtc, result.SourceName);
+        _hiddenCatalogIds = new HashSet<string>(result.HiddenIds, StringComparer.OrdinalIgnoreCase);
         ErrorMessage = null;
 
         AllApps.Clear();
@@ -357,6 +367,48 @@ public sealed partial class MainViewModel : ObservableObject
     {
         ApplyBrowseFilters();
         _ = SearchWinGetDebouncedAsync(value);
+        _ = LoadShardForQueryDebouncedAsync(value);
+    }
+
+    private HashSet<string> _hiddenCatalogIds = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _loadedShardKeys = new(StringComparer.OrdinalIgnoreCase);
+    private CancellationTokenSource? _shardSearchCts;
+
+    private async Task LoadShardForQueryDebouncedAsync(string query)
+    {
+        _shardSearchCts?.Cancel();
+        _shardSearchCts?.Dispose();
+        _shardSearchCts = null;
+
+        if (string.IsNullOrWhiteSpace(query)) return;
+        var trimmed = query.Trim();
+        var shardKey = CatalogService.SanitizeShardKey(trimmed[0].ToString());
+        if (shardKey == null || _loadedShardKeys.Contains(shardKey)) return;
+
+        var cts = new CancellationTokenSource();
+        _shardSearchCts = cts;
+        try
+        {
+            await Task.Delay(300, cts.Token);
+            var shardApps = await _catalogService.LoadShardAsync(shardKey, cts.Token);
+            if (cts.IsCancellationRequested) return;
+
+            _loadedShardKeys.Add(shardKey);
+            if (shardApps.Count == 0) return;
+
+            if (CatalogService.MergeShardApps(AllApps, shardApps, _hiddenCatalogIds, Categories) > 0)
+            {
+                ApplyBrowseFilters();
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Superseded by newer keystroke
+        }
+        catch (Exception ex)
+        {
+            _logService?.LogError($"Shard '{shardKey}' lazy load skipped", ex);
+        }
     }
 
     private async Task SearchWinGetDebouncedAsync(string query)
@@ -438,6 +490,7 @@ public sealed partial class MainViewModel : ObservableObject
             FilteredApps.Add(item);
         }
 
+        OnPropertyChanged(nameof(ShowSnapshotPlatformNotice));
         OnPropertyChanged(nameof(HasNoResults));
     }
 

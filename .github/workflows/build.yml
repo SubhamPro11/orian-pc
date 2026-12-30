@@ -49,6 +49,54 @@ jobs:
         if: matrix.arch == 'x64'
         run: dotnet test tests/OrionStore.Tests/OrionStore.Tests.csproj -c Release -p:Platform=x64
 
+      - name: Generate embedded local_apps.json.gz from signed catalog (PC apps only)
+        if: matrix.arch == 'x64' || matrix.arch == 'arm64'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $urls = @(
+            'https://raw.githubusercontent.com/RookieEnough/Orion-Data/main/apps.json',
+            'https://cdn.jsdelivr.net/gh/RookieEnough/Orion-Data@main/apps.json'
+          )
+          $baseJson = $null
+          foreach ($u in $urls) {
+            try {
+              $baseJson = Invoke-RestMethod -Uri $u -TimeoutSec 20
+              if ($baseJson) { break }
+            } catch {
+              Write-Warning "Failed to fetch $u : $_"
+            }
+          }
+          if ($baseJson) {
+            $pcApps = @($baseJson | Where-Object { $_.platform -in @('pc','windows','PC','Windows') -and -not $_.hidden })
+            $outJson = ($pcApps | ConvertTo-Json -Depth 10 -Compress)
+            $outBytes = [System.Text.Encoding]::UTF8.GetBytes($outJson)
+            $gzPath = "src/OrionStore/Assets/local_apps.json.gz"
+            $fs = [System.IO.File]::Create($gzPath)
+            $gz = New-Object System.IO.Compression.GZipStream($fs, [System.IO.Compression.CompressionLevel]::Optimal)
+            $gz.Write($outBytes, 0, $outBytes.Length)
+            $gz.Dispose()
+            $fs.Dispose()
+            $meta = @{
+              builtAtUtc = (Get-Date).ToUniversalTime().ToString("o")
+              pcAppCount = $pcApps.Count
+              source = "Orion-Data"
+            } | ConvertTo-Json -Compress
+            [System.IO.File]::WriteAllText("src/OrionStore/Assets/local_apps.meta.json", $meta)
+            Write-Host "Generated local_apps.json.gz ($($pcApps.Count) PC apps)."
+          } else {
+            Write-Warning "Using committed local_apps.json.gz snapshot."
+          }
+
+      - name: Enforce embedded catalog size limit (<= 512 KB)
+        shell: pwsh
+        run: |
+          $gz = Get-Item "src/OrionStore/Assets/local_apps.json.gz"
+          Write-Host "Embedded local_apps.json.gz size: $($gz.Length) bytes"
+          if ($gz.Length -gt 524288) {
+            throw "Embedded local_apps.json.gz ($($gz.Length) bytes) exceeds 512 KB limit!"
+          }
+
       - name: Publish self-contained (${{ matrix.arch }})
         run: |
           dotnet publish src/OrionStore/OrionStore.csproj -c Release `

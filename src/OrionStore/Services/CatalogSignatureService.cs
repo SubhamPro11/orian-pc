@@ -8,6 +8,7 @@ namespace OrionStore.Services;
 public interface ICatalogSignatureService
 {
     CatalogVerifyResult VerifyCatalog(string appsJson, string configJson, string signatureManifestJson);
+    CatalogVerifyResult VerifyShard(string shardKey, string shardJson, string signatureManifestJson);
     bool VerifyDetachedSignature(byte[] data, string base64Signature);
     long GetLastVerifiedRevision();
 }
@@ -23,16 +24,17 @@ public sealed class CatalogSignatureService : ICatalogSignatureService
         """;
 
     private readonly string _publicKeyPem;
+    private readonly string _cacheDir;
     private readonly string _revisionFilePath;
 
     public CatalogSignatureService(string? publicKeyPem = null, string? stateDir = null)
     {
         _publicKeyPem = string.IsNullOrWhiteSpace(publicKeyPem) ? DefaultPublicKeyPem : publicKeyPem;
-        var dir = stateDir ?? Path.Combine(
+        _cacheDir = stateDir ?? Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "OrionStore",
             "Cache");
-        _revisionFilePath = Path.Combine(dir, "verified_revision.txt");
+        _revisionFilePath = Path.Combine(_cacheDir, "verified_revision.txt");
     }
 
     public static string ComputeSha256Hex(string content)
@@ -141,6 +143,90 @@ public sealed class CatalogSignatureService : ICatalogSignatureService
         if (manifest.Revision > lastRevision)
         {
             SaveLastVerifiedRevision(manifest.Revision);
+        }
+
+        return new CatalogVerifyResult
+        {
+            IsValid = true,
+            Revision = manifest.Revision
+        };
+    }
+
+    public static string BuildShardCanonicalPayload(string shardKey, long revision, string publishedAt, string shardSha256)
+        => $"shard:{shardKey}|{revision}|{publishedAt}|{shardSha256}";
+
+    public CatalogVerifyResult VerifyShard(string shardKey, string shardJson, string signatureManifestJson)
+    {
+        if (string.IsNullOrWhiteSpace(shardKey))
+            return new CatalogVerifyResult { IsValid = false, Reason = "Missing shard key." };
+        if (string.IsNullOrWhiteSpace(signatureManifestJson))
+            return new CatalogVerifyResult { IsValid = false, Reason = "Missing shard signature manifest." };
+
+        CatalogSignatureManifest? manifest;
+        try
+        {
+            manifest = JsonSerializer.Deserialize<CatalogSignatureManifest>(
+                signatureManifestJson,
+                new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+        }
+        catch (JsonException)
+        {
+            return new CatalogVerifyResult { IsValid = false, Reason = "Malformed shard signature JSON." };
+        }
+
+        if (manifest == null || manifest.Revision <= 0 || string.IsNullOrWhiteSpace(manifest.Signature))
+            return new CatalogVerifyResult { IsValid = false, Reason = "Incomplete shard signature manifest." };
+
+        var actualShardHash = ComputeSha256Hex(shardJson);
+        if (!string.Equals(actualShardHash, manifest.AppsSha256, StringComparison.OrdinalIgnoreCase))
+        {
+            return new CatalogVerifyResult
+            {
+                IsValid = false,
+                Revision = manifest.Revision,
+                Reason = "Shard content hash does not match signed manifest."
+            };
+        }
+
+        var canonical = BuildShardCanonicalPayload(shardKey, manifest.Revision, manifest.PublishedAt, actualShardHash);
+        if (!VerifyDetachedSignature(Encoding.UTF8.GetBytes(canonical), manifest.Signature))
+        {
+            return new CatalogVerifyResult
+            {
+                IsValid = false,
+                Revision = manifest.Revision,
+                Reason = "ECDSA shard signature verification failed."
+            };
+        }
+
+        var revPath = PathSecurity.ResolveConfinedPath(_cacheDir, $"verified_shard_{PathSecurity.SanitizeFileName(shardKey)}_revision.txt");
+        long lastRevision = 0;
+        try
+        {
+            if (File.Exists(revPath) && long.TryParse(File.ReadAllText(revPath).Trim(), out var parsed) && parsed >= 0)
+                lastRevision = parsed;
+        }
+        catch { }
+
+        if (manifest.Revision < lastRevision)
+        {
+            return new CatalogVerifyResult
+            {
+                IsValid = false,
+                IsRollback = true,
+                Revision = manifest.Revision,
+                Reason = $"Rejected shard rollback: revision {manifest.Revision} is older than verified revision {lastRevision}."
+            };
+        }
+
+        if (manifest.Revision > lastRevision)
+        {
+            try
+            {
+                Directory.CreateDirectory(_cacheDir);
+                BackgroundTaskService.AtomicWriteText(revPath, manifest.Revision.ToString());
+            }
+            catch { }
         }
 
         return new CatalogVerifyResult
