@@ -212,6 +212,15 @@
                 </GridView>
             </StackPanel>
 
+            <!-- Empty Discover State -->
+            <Border Style="{StaticResource OrionCardStyle}" Padding="24"
+                    Visibility="{x:Bind ViewModel.HasNoResults, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                <StackPanel Spacing="6" HorizontalAlignment="Center">
+                    <TextBlock Text="No apps to display" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource OrionTextPrimaryBrush}" HorizontalAlignment="Center" />
+                    <TextBlock Text="Refresh the catalog or check your connection." Style="{StaticResource OrionMonoMetaStyle}" HorizontalAlignment="Center" />
+                </StackPanel>
+            </Border>
+
         </StackPanel>
     </ScrollViewer>
 </Page>

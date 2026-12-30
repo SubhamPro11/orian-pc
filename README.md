@@ -271,7 +271,7 @@ Orion Store for PC is licensed under the **GNU General Public License v3.0 (GPL-
 - **Original Android project:** [RookieEnough/Orion-Store](https://github.com/RookieEnough/Orion-Store) by **RookieZ** ([RookieEnough](https://github.com/RookieEnough)).
 - **Catalog repository:** [RookieEnough/Orion-Data](https://github.com/RookieEnough/Orion-Data), maintained transparently by the community.
 - **Android components and inspiration:** Install with Options (Zachary Wander), Dhizuku (iamr0s), Shizuku (RikkaApps), and Universal Android Debloater Next Generation.
-- **Windows technologies:** Microsoft .NET, Windows App SDK, WinUI 3, CommunityToolkit.Mvvm, and xUnit.
+- **Windows technologies:** Microsoft .NET, Windows App SDK, WinUI 3, CommunityToolkit.Mvvm, and xUnit. See [THIRD_PARTY_LICENSES.md](src/OrionStore/Assets/THIRD_PARTY_LICENSES.md) for full NuGet dependency licenses.
 
 ---
 

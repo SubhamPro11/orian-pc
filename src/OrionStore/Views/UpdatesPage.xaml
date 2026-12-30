@@ -16,6 +16,13 @@
                      Title="Offline Mode"
                      Message="Update checks require a live catalog connection." />
 
+            <InfoBar Severity="Error"
+                     IsOpen="{x:Bind ViewModel.HasError, Mode=OneWay}"
+                     Visibility="{x:Bind ViewModel.HasError, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}"
+                     IsClosable="False"
+                     Title="Catalog Error"
+                     Message="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}" />
+
             <InfoBar Severity="Informational"
                      IsOpen="{x:Bind ViewModel.HasWinGetWarning, Mode=OneWay}"
                      Visibility="{x:Bind ViewModel.HasWinGetWarning, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}"

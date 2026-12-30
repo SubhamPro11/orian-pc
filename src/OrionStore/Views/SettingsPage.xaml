@@ -172,11 +172,12 @@
             </Border>
 
             <!-- About -->
-            <Border x:Name="CardAbout" Tag="about license gpl upstream telemetry" Style="{StaticResource OrionCardStyle}" Padding="20">
-                <StackPanel Spacing="6">
+            <Border x:Name="CardAbout" Tag="about license gpl upstream telemetry third-party" Style="{StaticResource OrionCardStyle}" Padding="20">
+                <StackPanel Spacing="8">
                     <TextBlock Text="About Orion Store" Style="{StaticResource OrionSectionTitleStyle}" />
                     <TextBlock Text="Native Windows 11 WinUI 3 client for Orion Store. Upstream project by RookieZ (RookieEnough/Orion-Store)." Foreground="{ThemeResource OrionTextSecondaryBrush}" TextWrapping="Wrap" />
                     <TextBlock Text="Licensed under GNU General Public License v3.0 (GPL-3.0). Zero telemetry." Style="{StaticResource OrionMonoMetaStyle}" />
+                    <Button Content="View Third-Party Licenses" CornerRadius="{StaticResource OrionControlRadius}" Padding="12,6" Click="OnViewLicensesClicked" />
                 </StackPanel>
             </Border>
         </StackPanel>

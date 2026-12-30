@@ -103,6 +103,15 @@ public sealed partial class SettingsPage : Page
         }
     }
 
+    private void OnViewLicensesClicked(object sender, RoutedEventArgs e)
+    {
+        var path = Path.Combine(AppContext.BaseDirectory, "Assets", "THIRD_PARTY_LICENSES.md");
+        if (File.Exists(path))
+        {
+            Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+        }
+    }
+
     private void OnUnignoreClicked(object sender, RoutedEventArgs e)
     {
         if (sender is Button b && b.Tag is string appId)

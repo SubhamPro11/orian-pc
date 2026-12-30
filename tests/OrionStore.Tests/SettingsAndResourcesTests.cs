@@ -85,6 +85,28 @@ public class SettingsAndResourcesTests
     }
 
     [Fact]
+    public void FirstRunSkip_MarksCompletedWithoutEnablingBackgroundUpdates()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"orion-firstrun-skip-{Guid.NewGuid():N}.json");
+        try
+        {
+            var svc = new UserSettingsService(path);
+            var s = svc.Current;
+            s.AutoUpdateEnabled = false;
+            s.FirstRunCompleted = true; // Simulate clicking Skip
+            svc.Save(s);
+
+            var reloaded = new UserSettingsService(path);
+            Assert.True(reloaded.Current.FirstRunCompleted);
+            Assert.False(reloaded.Current.AutoUpdateEnabled);
+        }
+        finally
+        {
+            try { if (File.Exists(path)) File.Delete(path); } catch { }
+        }
+    }
+
+    [Fact]
     public void ResourcesResw_ContainsEveryXUidReferencedInXaml()
     {
         var root = ResolveRepoRoot();
