@@ -18,8 +18,8 @@ public sealed class CatalogSignatureService : ICatalogSignatureService
     // Embedded ECDSA P-256 public key (SubjectPublicKeyInfo PEM) - never ship a private key.
     public const string DefaultPublicKeyPem = """
         -----BEGIN PUBLIC KEY-----
-        MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEpW0i4O9mL2mQ/7v7uW7rC6sZ0m7r
-        p8q5wL3zZ9w+Q2n8x5sM6bQ5w4H7x5N0m5Q8V6R2n3B9c4J8p7x2L1Q9Qw==
+        MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEXwgappV9m5mgNFlHQfm19mRXqw0T
+        menjHoNE/MXlVDZSWqdqcPb0NRUU12B3vB0ByHYzJqxRTcaHXZe2iu/+ZA==
         -----END PUBLIC KEY-----
         """;
 
