@@ -178,15 +178,31 @@ jobs:
         env:
           SIGNING_KEY: ${{ secrets.CATALOG_SIGNING_PRIVATE_KEY }}
         run: |
+          set -euo pipefail
           cd artifacts
           sha256sum * > checksums.sha256
           if [ -z "$SIGNING_KEY" ]; then
             echo "::error::CATALOG_SIGNING_PRIVATE_KEY secret is not configured. Releases require a signed checksums.sha256.sig."
             exit 1
           fi
-          printf '%s\n' "$SIGNING_KEY" > /tmp/signing_key.pem
-          openssl dgst -sha256 -sign /tmp/signing_key.pem checksums.sha256 | base64 -w 0 > checksums.sha256.sig
-          rm -f /tmp/signing_key.pem
+          printf '%s\n' "$SIGNING_KEY" | tr -d '\r' > /tmp/signing_key.pem
+          if ! openssl pkey -in /tmp/signing_key.pem -noout 2>/tmp/key_err.txt; then
+            echo "::error::CATALOG_SIGNING_PRIVATE_KEY is not a valid PEM private key: $(cat /tmp/key_err.txt)"
+            rm -f /tmp/signing_key.pem /tmp/key_err.txt
+            exit 1
+          fi
+          openssl dgst -sha256 -sign /tmp/signing_key.pem -out /tmp/checksums.sig checksums.sha256
+          rm -f /tmp/signing_key.pem /tmp/key_err.txt
+          if [ ! -s /tmp/checksums.sig ]; then
+            echo "::error::Generated signature was empty."
+            exit 1
+          fi
+          base64 -w 0 /tmp/checksums.sig > checksums.sha256.sig
+          rm -f /tmp/checksums.sig
+          if [ ! -s checksums.sha256.sig ]; then
+            echo "::error::checksums.sha256.sig is empty."
+            exit 1
+          fi
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
