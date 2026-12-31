@@ -1,0 +1,7 @@
+{
+  "revision": 1,
+  "publishedAt": "2026-12-31T10:22:26Z",
+  "algorithm": "ECDSA-P256-SHA256",
+  "appsSha256": "2913ea37e0509d4027827861e2404082daef57fad18d67cf76cd922851219b38",
+  "signature": "MEUCIGPJfo4F8QnUkETb4b4KYwiI/fIry+ebpgUDXV26qcTnAiEAw/IstUoCBZOMOxABr3HBny+bIiTIBR4DORnZ+vRphVQ="
+}
