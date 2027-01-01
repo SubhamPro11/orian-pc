@@ -1,7 +1,7 @@
 {
-  "revision": 1,
-  "publishedAt": "2026-12-31T10:22:26Z",
+  "revision": 2,
+  "publishedAt": "2027-01-01T10:48:08Z",
   "algorithm": "ECDSA-P256-SHA256",
-  "appsSha256": "2913ea37e0509d4027827861e2404082daef57fad18d67cf76cd922851219b38",
-  "signature": "MEUCIGPJfo4F8QnUkETb4b4KYwiI/fIry+ebpgUDXV26qcTnAiEAw/IstUoCBZOMOxABr3HBny+bIiTIBR4DORnZ+vRphVQ="
+  "appsSha256": "5c5eb41ea536f86cb6324586fb5eb273b9283ffeeb26713891810cd7e32ba0ab",
+  "signature": "MEUCIQCD0CbXilv4rWMo68NOpJ5sSwDue1T37k0faAznN89rdgIgfV81c3MJc8NnAGQQmf9lNvEKtztNg0GQuF3z+BOu50o="
 }
